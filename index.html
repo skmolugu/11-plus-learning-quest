@@ -10,13 +10,74 @@
 <section id="home" class="tab"><div class="panel"><h2>Welcome back, learner! 🌟</h2><p class="muted">Pick a day below to see exactly what to learn, examples to try, a short test and a quick retest if you need one.</p><div class="grid"><div class="card"><div class="muted">Questions attempted</div><div class="stat" id="answered">0</div></div><div class="card"><div class="muted">Overall accuracy</div><div class="stat" id="accuracy">—</div></div><div class="card"><div class="muted">Learning sessions</div><div class="stat" id="sessions">0</div></div></div></div><div class="panel"><h2>Choose your learning day</h2><div class="week" id="homeDays"></div></div><div class="panel"><h2>How each session works</h2><div class="grid"><div><b>1. Learn</b><p class="muted small">Read a short explanation and worked examples.</p></div><div><b>2. Practise</b><p class="muted small">Answer the questions without rushing.</p></div><div><b>3. Improve</b><p class="muted small">Read feedback and try a new question on any missed skill.</p></div><div><b>4. Remember</b><p class="muted small">Your attempts and scores are saved in this browser.</p></div></div></div></section>
 <section id="week" class="tab hidden"><div class="panel"><h2>Weekly learning plan</h2><p class="muted">Tap a day to open its lesson and test. Aim for around 20–25 minutes; Sunday is a light review or rest day.</p><div class="week" id="dayButtons"></div></div><div id="dayDetail"></div></section>
 <section id="progress" class="tab hidden"><div class="panel"><h2>My results and revision</h2><div class="grid"><div class="card"><div class="muted">Questions attempted</div><div class="stat" id="pAnswered">0</div></div><div class="card"><div class="muted">Correct answers</div><div class="stat" id="pCorrect">0</div></div><div class="card"><div class="muted">Accuracy</div><div class="stat" id="pAccuracy">—</div></div></div><h3>Topics to practise again</h3><div id="weak" class="muted">Complete a test to see your revision topics.</div><h3 style="margin-top:16px">All saved test results</h3><div id="history"></div><p><button class="btn" id="backup">Download full backup (JSON)</button> <button class="btn" id="export">Download results (CSV)</button></p></div></section>
-<section id="parent" class="tab hidden"><div class="panel"><h2>Parent corner</h2><p>Encourage careful thinking rather than speed. After a mistake, ask your child to explain the corrected method in their own words.</p><h3>Saving and backups</h3><p>Every answer, explanation, score and retest is automatically saved in this browser on this device. Results remain available when the page is reopened on this device. Download a JSON backup regularly if you want a separate copy.</p><p><b>Important:</b> this version does not yet synchronise between phones, tablets or computers. Cloud sync needs a connected database. No account or cloud service has been configured yet.</p><h3>Restore a backup</h3><input type="file" id="restoreFile" accept="application/json"><p class="small muted">Restoring replaces the data currently saved in this browser.</p><h3>Study further</h3><ul><li><a href="https://www.kent.gov.uk/education-and-children/schools/school-places/kent-test" target="_blank" rel="noopener">Kent Test – official information</a></li><li><a href="https://www.sutton.gov.uk/schools-and-learning/school-admissions/apply-start-secondary-school/secondary-school-tests-assessments-and-supplementary-forms" target="_blank" rel="noopener">Sutton secondary school tests</a></li><li><a href="https://11plus.gl-assessment.co.uk/free-materials/" target="_blank" rel="noopener">GL Assessment – free familiarisation materials</a></li><li><a href="https://www.cgpbooks.co.uk/info/preparing-for-the-11-plus-with-cgp/free-11-plus-practice-tests" target="_blank" rel="noopener">CGP – free 11+ practice tests</a></li></ul></div></section>
+<section id="parent" class="tab hidden"><div class="panel"><h2>Parent corner</h2><p>Encourage careful thinking rather than speed. After a mistake, ask your child to explain the corrected method in their own words.</p><div class="lessonbox" id="cloudPanel">
+<h3>☁️ Parent account & cloud progress</h3>
+<p class="small muted">Create a parent account or sign in to keep learning results across devices. Your child's results are private to this parent account.</p>
+<label>Email<br><input id="cloudEmail" type="email" autocomplete="email" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label><br><br>
+<label>Password<br><input id="cloudPassword" type="password" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label><br><br>
+<label>Learner name (used when creating the first learner profile)<br><input id="learnerName" type="text" maxlength="60" placeholder="e.g. My learner" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label><br><br>
+<button class="btn primary" id="cloudSignup">Create parent account</button> <button class="btn" id="cloudLogin">Sign in</button> <button class="btn" id="cloudLogout">Sign out</button>
+<p id="cloudStatus" class="small" aria-live="polite">Not signed in. Your progress is currently saved on this device only.</p>
+</div><h3>Saving and backups</h3><p>Every answer, explanation, score and retest is automatically saved in this browser on this device. Results remain available when the page is reopened on this device. Download a JSON backup regularly if you want a separate copy.</p><p><b>Important:</b> this version does not yet synchronise between phones, tablets or computers. Cloud sync needs a connected database. No account or cloud service has been configured yet.</p><h3>Restore a backup</h3><input type="file" id="restoreFile" accept="application/json"><p class="small muted">Restoring replaces the data currently saved in this browser.</p><h3>Study further</h3><ul><li><a href="https://www.kent.gov.uk/education-and-children/schools/school-places/kent-test" target="_blank" rel="noopener">Kent Test – official information</a></li><li><a href="https://www.sutton.gov.uk/schools-and-learning/school-admissions/apply-start-secondary-school/secondary-school-tests-assessments-and-supplementary-forms" target="_blank" rel="noopener">Sutton secondary school tests</a></li><li><a href="https://11plus.gl-assessment.co.uk/free-materials/" target="_blank" rel="noopener">GL Assessment – free familiarisation materials</a></li><li><a href="https://www.cgpbooks.co.uk/info/preparing-for-the-11-plus-with-cgp/free-11-plus-practice-tests" target="_blank" rel="noopener">CGP – free 11+ practice tests</a></li></ul></div></section>
 </main><footer>11+ Learning Quest · Small steps make strong foundations.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
 <script>
 const KEY='quest-v2';
+const SUPABASE_URL='https://evllsbnulolzgwfbeysj.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Nky4lmncYSzc5s8HFKxfMQ_Y547U1Q0';
+const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let cloudUser=null, cloudLearner=null, cloudReady=false, cloudBusy=false;
+function cloudMessage(message){const el=document.getElementById('cloudStatus');if(el)el.textContent=message;}
+async function cloudEnsureLearner(){
+ const {data:rows,error}=await cloudClient.from('learners').select('id,display_name').order('created_at').limit(1);
+ if(error)throw error;
+ if(rows&&rows.length){cloudLearner=rows[0];return;}
+ const display=(document.getElementById('learnerName')?.value||'My learner').trim().slice(0,60)||'My learner';
+ const {data,error:insertError}=await cloudClient.from('learners').insert({parent_id:cloudUser.id,display_name:display,school_year:4,target_exam:['Kent','Sutton']}).select('id,display_name').single();
+ if(insertError)throw insertError;cloudLearner=data;
+}
+async function cloudSync(){
+ if(!cloudReady||!cloudUser||!cloudLearner||cloudBusy)return;
+ cloudBusy=true;
+ try{
+  const {error}=await cloudClient.from('learner_progress').upsert({learner_id:cloudLearner.id,parent_id:cloudUser.id,state:state,updated_at:new Date().toISOString()},{onConflict:'learner_id'});
+  if(error)throw error;
+  cloudMessage('✓ Signed in as '+cloudUser.email+'. Progress synced to your private cloud account.');
+ }catch(e){cloudMessage('Cloud sync issue: '+(e.message||'Please try again.'));}
+ finally{cloudBusy=false;}
+}
+async function cloudConnect(){
+ const {data:{session},error}=await cloudClient.auth.getSession();if(error)throw error;
+ if(!session){cloudUser=null;cloudLearner=null;cloudReady=false;cloudMessage('Not signed in. Progress is saved on this device until you sign in.');return;}
+ cloudUser=session.user;await cloudEnsureLearner();
+ const {data:record,error:readError}=await cloudClient.from('learner_progress').select('state').eq('learner_id',cloudLearner.id).maybeSingle();
+ if(readError)throw readError;
+ if(record&&record.state){state=record.state;localStorage.setItem(KEY,JSON.stringify(state));renderDays();renderStats();renderProgress();}
+ cloudReady=true;
+ if(!record)await cloudSync();else cloudMessage('✓ Signed in as '+cloudUser.email+'. Cloud progress loaded and ready to sync.');
+}
+async function cloudSignUp(){
+ const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;
+ if(!email||password.length<8){cloudMessage('Enter an email and a password of at least 8 characters.');return;}
+ cloudMessage('Creating your parent account…');
+ const {data,error}=await cloudClient.auth.signUp({email,password});
+ if(error){cloudMessage(error.message);return;}
+ if(data.session){await cloudConnect();}else{cloudMessage('Account created. Check your email to confirm it, then return here and sign in.');}
+}
+async function cloudLogin(){
+ const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;
+ cloudMessage('Signing in…');
+ const {error}=await cloudClient.auth.signInWithPassword({email,password});
+ if(error){cloudMessage(error.message);return;}
+ try{await cloudConnect();}catch(e){cloudMessage('Could not load cloud progress: '+e.message);}
+}
+async function cloudLogout(){
+ await cloudClient.auth.signOut();cloudUser=null;cloudLearner=null;cloudReady=false;cloudMessage('Signed out. Your local copy remains on this device.');
+}
+
 const fresh=()=>({attempts:[],sessions:[],weak:{},completedDays:{}});
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){state=fresh()}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));renderStats();renderProgress()}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderStats();renderProgress();cloudSync()}
 const days=[
 {day:'Monday',subject:'Maths',time:'20 min',title:'Fractions: parts of a whole',goal:'Understand what the numerator and denominator tell us, and compare simple fractions.',learn:'A fraction describes equal parts of one whole. The denominator is the bottom number: it tells us how many equal parts the whole is split into. The numerator is the top number: it tells us how many parts we have. The parts must be equal in size.',examples:['A pizza is cut into 4 equal slices. 3 slices are eaten. The amount eaten is 3/4.','If two same-sized cakes are cut into halves and quarters, one half is bigger than one quarter.','For fractions with the same denominator, compare the top numbers: 3/8 is bigger than 1/8.'],tryit:'Draw a rectangle, split it into 4 equal parts and shade 3. Write the fraction shaded. Then explain what the 3 and 4 mean.',qs:[['Which fraction is larger: 1/2 or 1/4?',['1/4','1/2','They are equal','1/8'],1,'Imagine the same-sized chocolate bar. Half is a larger piece than one quarter.'],['In 3/5, what does the 5 tell us?',['We have 5 parts','The whole is split into 5 equal parts','We have 3 wholes','There are 5 different shapes'],1,'The denominator is the bottom number. It tells us how many equal parts make one whole.'],['Which fraction shows 2 shaded parts out of 6 equal parts?',['6/2','2/6','2/4','6/6'],1,'The numerator counts the shaded parts (2); the denominator counts all equal parts (6).'],['Which is greatest?',['1/3','2/3','1/6','1/9'],1,'When denominators are the same, the fraction with the larger numerator is greater.'],['A cake is cut into 8 equal pieces. Sam eats 3. What fraction is left?',['3/8','5/8','5/3','8/5'],1,'There are 8 pieces and 3 are eaten, so 5 remain. That is 5/8.']]},
 {day:'Tuesday',subject:'English',time:'20 min',title:'Sentence building and punctuation',goal:'Recognise complete sentences and use capital letters, full stops and question marks.',learn:'A complete sentence makes sense on its own. It usually has a subject (who or what) and a verb (what happens). Start a sentence with a capital letter. Use a full stop for a statement, a question mark for a question and an exclamation mark for a strong feeling or command.',examples:['Statement: The little dog chased the ball.','Question: Where did you put my book?','Exclamation: What a wonderful surprise!','Names and the word I need capital letters: I visited Olivia on Monday.'],tryit:'Rewrite this correctly: where did ali put his blue bag. Then write one question of your own.',qs:[['Which sentence is punctuated correctly?',['where are you.','Where are you?','where are you?','Where are you.'],1,'A question begins with a capital letter and ends with a question mark.'],['Which word is the verb in “The rabbit hopped away”?',['The','rabbit','hopped','away'],2,'“Hopped” tells us what the rabbit did. It is the action verb.'],['Which sentence is complete?',['Because it was raining.','The tall tree beside.','Mia opened the window.','Running through the park.'],2,'“Mia opened the window” has a subject and a verb and makes a complete thought.'],['Choose the correct capitalisation.',['we went to london.','We went to London.','We went to london.','we went to London.'],1,'The first word starts with a capital, and London is a place name.'],['Which punctuation belongs at the end: “What time is the match”',['Full stop','Comma','Question mark','Apostrophe'],2,'The sentence asks for information, so it needs a question mark.']]},
@@ -49,4 +110,9 @@ document.getElementById('backup').addEventListener('click',()=>download('11-plus
 document.getElementById('export').addEventListener('click',()=>{let rows=['date,day,mode,score,total,question,selected,correct,explanation'];state.attempts.forEach(r=>r.items.forEach(x=>rows.push([r.date,r.day,r.mode,r.score,r.total,x.question,x.selected,x.correctAnswer,x.explanation].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))));download('11-plus-results.csv',rows.join('\n'),'text/csv')});
 document.getElementById('restoreFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.attempts)||!d.weak)throw Error();state=d;localStorage.setItem(KEY,JSON.stringify(state));renderDays();renderStats();renderProgress();alert('Backup restored successfully.')}catch(err){alert('This backup file could not be read.')}});
 renderDays();renderStats();renderProgress();
+document.getElementById('cloudSignup').addEventListener('click',()=>cloudSignUp().catch(e=>cloudMessage(e.message)));
+document.getElementById('cloudLogin').addEventListener('click',()=>cloudLogin().catch(e=>cloudMessage(e.message)));
+document.getElementById('cloudLogout').addEventListener('click',()=>cloudLogout().catch(e=>cloudMessage(e.message)));
+cloudClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudLearner=null;cloudReady=false;}});
+cloudConnect().catch(e=>cloudMessage('Cloud connection unavailable: '+e.message));
 </script></body></html>
