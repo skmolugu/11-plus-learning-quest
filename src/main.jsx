@@ -77,9 +77,14 @@ function App() {
     setLearner(child);
     const loaded = await supabase.from('learner_progress').select('state').eq('learner_id',child.id).maybeSingle();
     if (loaded.error) throw loaded.error;
-    const next = loaded.data?.state || fresh();
+    const next = loaded.data?.state || readLocal();
     setState(next);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
-    setCloudReady(true);setScreen('app');setMessage('✓ Signed in as '+session.user.email+'. Your saved progress has been loaded.');
+    setCloudReady(true);setScreen('app');
+    if (!loaded.data?.state) {
+      const migrated = await supabase.from('learner_progress').upsert({learner_id:child.id,parent_id:session.user.id,state:next,updated_at:new Date().toISOString()},{onConflict:'learner_id'});
+      if (migrated.error) throw migrated.error;
+      setMessage('✓ Signed in. Your existing progress on this device has been added to your cloud account.');
+    } else setMessage('✓ Signed in as '+session.user.email+'. Your saved progress has been loaded.');
   };
 
   useEffect(() => {
