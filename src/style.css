@@ -2,5 +2,3 @@
 .week-picker{display:grid;gap:6px;max-width:320px;margin:14px 0;font-weight:650;font-size:14px}.week-picker input{width:100%;padding:11px 12px;border:1px solid #ccd5e4;border-radius:10px;background:#fff;color:#20304a;font:inherit}.week-score{display:block;color:#52647f;margin-top:5px}
 
 .week-navigation{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}.week-navigation button{border:1px solid #cbd5e1;background:#fff;color:#20304a;padding:10px 14px;border-radius:10px;font:inherit;font-weight:650}.week-navigation button:disabled{opacity:.4;cursor:not-allowed}
-
-.stage-card{border:1px solid #e2e8f2;border-radius:14px;padding:16px;margin:14px 0;background:#fbfcff}.stage-card h3{margin:0}.stage-card ul{padding-left:22px}.stage-card li{margin:7px 0}.stage-card .callout{margin:12px 0}
