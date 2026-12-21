@@ -58,7 +58,7 @@ async function cloudEnsureLearner(){
  const {data:rows,error}=await cloudClient.from('learners').select('id,display_name').order('created_at').limit(1);
  if(error)throw error;
  if(rows&&rows.length){cloudLearner=rows[0];return;}
- const display=(document.getElementById('learnerName')?.value||'My learner').trim().slice(0,60)||'My learner';
+ const display=(document.getElementById('signupLearnerName')?.value||cloudUser.user_metadata?.learner_name||'My learner').trim().slice(0,60)||'My learner';
  const {data,error:insertError}=await cloudClient.from('learners').insert({parent_id:cloudUser.id,display_name:display,school_year:4,target_exam:['Kent','Sutton']}).select('id,display_name').single();
  if(insertError)throw insertError;cloudLearner=data;
 }
