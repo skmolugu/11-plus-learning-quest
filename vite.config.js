@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // Relative assets work both at the project Pages URL and in local previews.
-  base: './',
+  // GitHub Pages serves this project from a subdirectory, not the domain root.
+  // An explicit base keeps generated JS/CSS URLs correct even without a trailing slash.
+  base: '/11-plus-learning-quest/',
 });
