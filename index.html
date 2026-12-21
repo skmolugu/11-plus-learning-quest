@@ -107,8 +107,7 @@ function renderStats(){let n=state.attempts.reduce((s,r)=>s+r.total,0),c=state.a
 
 function topicStats(i,weekStart=null){
  const d=days[i],rows=state.attempts.filter(r=>r.day===d.day&&r.mode==='Practice test'&&(!weekStart||new Date(r.date)>=weekStart));
- const items=rows.flatMap(r=>r.items||[]).filter(x=>x.selected!==null),correct=items.filter(x=>x.correct).length;
- const latest=rows[0]||null;
+ const latest=rows[0]||null,items=latest?(latest.items||[]).filter(x=>x.selected!==null):[],correct=items.filter(x=>x.correct).length;
  return {hasScore:items.length>0,accuracy:items.length?Math.round(correct/items.length*100):0,completed:!!latest&&latest.total===d.qs.length,latest};
 }
 function mondayOf(date){let x=new Date(date);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -126,7 +125,7 @@ function renderProgressDashboard(){
  const now=new Date(),start=mondayOf(now),stats=days.map((d,i)=>topicStats(i,start)),done=stats.filter(s=>s.completed).length,scored=stats.filter(s=>s.hasScore).length;
  document.getElementById('weekSummary').innerHTML='<div class="grid"><div class="card"><div class="muted">Topics completed</div><div class="stat">'+done+' / '+days.length+'</div></div><div class="card"><div class="muted">Topics attempted</div><div class="stat">'+scored+' / '+days.length+'</div></div><div class="card"><div class="muted">Weekly completion</div><div class="stat">'+Math.round(done/days.length*100)+'%</div></div></div><p class="small muted">Week of '+weekLabel(now)+'</p><div class="progress"><span style="width:'+(done/days.length*100)+'%"></span></div>';
  document.getElementById('topicProgress').innerHTML=days.map((d,i)=>{let p=stats[i],label=!p.hasScore?'Not attempted':p.accuracy>=80?'Strong':p.accuracy>=60?'Developing':'Needs practice';return '<div class="historyrow"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+d.day+' · '+d.title+'</b><b>'+(p.hasScore?p.accuracy+'%':'—')+'</b></div><div class="progress" style="margin:7px 0"><span style="width:'+p.accuracy+'%"></span></div><span class="small muted">'+label+' · '+(p.completed?'Practice test completed':'Practice test not completed')+'</span></div>'}).join('');
- const weeks={};state.attempts.filter(r=>r.mode==='Practice test').forEach(r=>{let key=mondayOf(new Date(r.date)).toISOString().slice(0,10);if(!weeks[key])weeks[key]={date:new Date(r.date),days:{}};weeks[key].days[r.day]=r});
+ const weeks={};state.attempts.filter(r=>r.mode==='Practice test').forEach(r=>{let key=mondayOf(new Date(r.date)).toISOString().slice(0,10);if(!weeks[key])weeks[key]={date:new Date(r.date),days:{}};if(!weeks[key].days[r.day])weeks[key].days[r.day]=r});
  const entries=Object.values(weeks).sort((a,b)=>b.date-a.date);
  document.getElementById('weeklyHistory').innerHTML=entries.length?entries.map(w=>{let n=days.filter(d=>w.days[d.day]&&w.days[d.day].total===d.qs.length).length,pct=Math.round(n/days.length*100);return '<div class="historyrow"><b>'+weekLabel(w.date)+'</b> · '+n+'/'+days.length+' topics completed ('+pct+'%)<div class="progress" style="margin-top:6px"><span style="width:'+pct+'%"></span></div></div>'}).join(''):'No weekly results yet.';
  const rec=days.map((d,i)=>({d,i,p:topicStats(i)})).filter(x=>x.p.hasScore&&x.p.accuracy<80).sort((a,b)=>a.p.accuracy-b.p.accuracy);
