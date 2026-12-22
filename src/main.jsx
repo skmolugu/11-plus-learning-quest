@@ -177,11 +177,7 @@ function App() {
   const weekStats=days.map((d,i)=>topicStats(state,i,selectedWeekStart,selectedWeekEnd));
   const done=weekStats.filter(x=>x.completed).length;
   const scored=weekStats.filter(x=>x.hasScore).length;
-  const weeks=useMemo(()=>{
-    const grouped={};
-    state.attempts.filter(r=>r.mode==='Practice test').forEach(r=>{const key=mondayOf(new Date(r.date)).toISOString().slice(0,10);if(!grouped[key])grouped[key]={date:new Date(r.date),days:{}};if(!grouped[key].days[r.day])grouped[key].days[r.day]=r;});
-    return Object.values(grouped).sort((a,b)=>b.date-a.date);
-  },[state.attempts]);
+
   const recommendations=days.map((d,i)=>({d,i,p:stats[i]})).filter(x=>x.p.hasScore&&x.p.accuracy<80).sort((a,b)=>a.p.accuracy-b.p.accuracy);
 
   const chooseAnswer=(index,value,mode='main')=>{
@@ -194,6 +190,12 @@ function App() {
   const backup=()=>download('11-plus-learning-quest-backup.json',JSON.stringify(state,null,2),'application/json');
   const exportCsv=()=>{const rows=['date,day,mode,score,total,question,selected,correct,explanation'];state.attempts.forEach(r=>r.items.forEach(x=>rows.push([r.date,r.day,r.mode,r.score,r.total,x.question,x.selected,x.correctAnswer,x.explanation].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))));download('11-plus-results.csv',rows.join('\n'),'text/csv');};
   const restore=async e=>{const file=e.target.files?.[0];if(!file)return;try{const value=JSON.parse(await file.text());if(!Array.isArray(value.attempts)||!value.weak)throw Error();updateState(value);setMessage('Backup restored successfully.');}catch{setMessage('This backup file could not be read.');}};
+
+  const weeks=useMemo(()=>{
+    const grouped={};
+    state.attempts.filter(r=>r.mode==='Practice test').forEach(r=>{const key=mondayOf(new Date(r.date)).toISOString().slice(0,10);if(!grouped[key])grouped[key]={date:new Date(r.date),days:{}};if(!grouped[key].days[r.day])grouped[key].days[r.day]=r;});
+    return Object.values(grouped).sort((a,b)=>b.date-a.date);
+  },[state.attempts]);
 
   if(screen==='welcome') return <><header className="hero"><div className="container"><div className="brand">🚀 11+ Learning Quest</div><p>Small steps make strong foundations.</p></div></header><main className="container welcome"><section className="intro panel"><span className="pill">A simple, steady path to 11+ success</span><h1>Build confidence, one small step at a time.</h1><p className="lead">Learn a topic, see clear examples, practise five questions and understand every answer.</p><div className="feature-grid"><article><h3>📘 Learn clearly</h3><p>Short lessons and worked examples for Maths, English, verbal and non-verbal reasoning.</p></article><article><h3>🧠 Practise weekly</h3><p>A simple weekly plan with short sessions that build skills gradually.</p></article><article><h3>📈 See progress</h3><p>Track topic scores, review mistakes and get suggestions for what to learn next.</p></article></div></section><section className="panel auth"><h2>{authMode==='signup'?'Create your parent account':'Log in to your learning space'}</h2><p className="muted">{authMode==='signup'?'Create one parent account to save your child’s learning and results across devices.':'Sign in to continue where you left off and open your child’s learning dashboard.'}</p><div className="auth-switch"><button className={authMode==='login'?'active':''} onClick={()=>setAuthMode('login')}>Log in</button><button className={authMode==='signup'?'active':''} onClick={()=>setAuthMode('signup')}>Create account</button></div><form onSubmit={e=>{e.preventDefault();void (authMode==='signup'?signup():login());}}>{authMode==='signup'&&<label>Child’s name<input value={learnerName} onChange={e=>setLearnerName(e.target.value)} placeholder="e.g. Alex" maxLength="60"/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={authMode==='signup'?'new-password':'current-password'} minLength={authMode==='signup'?8:1} required placeholder="At least 8 characters"/></label><button className="primary wide" type="submit">{authMode==='signup'?'Create account':'Log in'}</button></form><p className="status" aria-live="polite">{message}</p></section><p className="muted centered">For parents and learners · Your progress is private to your account</p></main></>;
 
