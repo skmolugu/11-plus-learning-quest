@@ -15,6 +15,29 @@
         <p>If this message remains, the app could not load. Please refresh and check the project URL.</p>
       </main>
     </div>
+    <pre id="startup-diagnostic" hidden style="white-space:pre-wrap;max-width:680px;margin:16px auto;padding:16px;color:#8b1e1e;background:#fff1f0;border:1px solid #e0aaaa;border-radius:8px;font:14px system-ui"></pre>
+    <script>
+      (function () {
+        function report(message) {
+          var panel = document.getElementById('startup-diagnostic');
+          if (!panel) return;
+          panel.hidden = false;
+          panel.textContent = 'The learning app could not start. Diagnostic: ' + message;
+        }
+        window.addEventListener('error', function (event) {
+          var target = event.target;
+          if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+            report('Could not load ' + (target.src || target.href || 'a page asset'));
+          } else if (event.message) {
+            report(event.message + (event.filename ? ' (' + event.filename + ':' + event.lineno + ')' : ''));
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          report(reason && reason.message ? reason.message : String(reason || 'Unknown startup rejection'));
+        });
+      })();
+    </script>
     <script type="module" src="./src/main.jsx"></script>
   </body>
 </html>
