@@ -47,7 +47,7 @@ function MockSelection({ onStart, attempts }) {
       <button className={exam==='kent'?'selected':''} onClick={()=>setExam('kent')}><b>Kent Test</b><span>Maths · English · Verbal reasoning · Non-verbal reasoning</span></button>
       <button className={exam==='sutton'?'selected':''} onClick={()=>setExam('sutton')}><b>Sutton SET</b><span>Maths · English</span></button>
     </div>
-    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original practice questions selected from the learning library. This is not an official Quest or Sutton examination paper.</p>
+    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original practice questions selected from the learning library. This is not an official Quest or Sutton examination paper. {exam==='kent'?'The separate Kent writing task and OMR answer sheet are not simulated in this multiple-choice paper.':''}</p>
       <button className="primary wide" onClick={()=>onStart({year,exam,questions:paper})}>Start mock paper</button>
     </div>
     {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
@@ -111,7 +111,7 @@ function MockResults({ result, onBack }) {
     <h3>Review every answer</h3>
     <p className="muted small">Green means correct. For each answer to review, read the explanation and try the simple example.</p>
     {result.items.map((item,index)=><article className={'mock-review-item '+(item.correct?'correct':'incorrect')} key={item.id}>
-      <div className="mock-review-title"><b>{index+1}. {item.question}</b><span className={'mock-mark '+(item.correct?'correct':'incorrect')}>{item.correct?'Correct':'Review'}</span></div>
+      <div className="mock-review-title"><div><small className="muted">{item.subject} · {item.topicTitle}</small><b>{index+1}. {item.question}</b></div><span className={'mock-mark '+(item.correct?'correct':'incorrect')}>{item.correct?'Correct':'Review'}</span></div>
       <p><b>Your answer:</b> {item.selected??'Not answered'}</p><p><b>Correct answer:</b> {item.correctAnswer}</p>
       <p><b>Explanation:</b> {item.explanation}</p>
       {!item.correct&&<div className="mock-simple-example"><b>💡 Simple example</b><p>{item.simpleExample}</p></div>}
