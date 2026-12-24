@@ -16,3 +16,5 @@
 }
 
 .mission-list{padding-left:20px}.mission-list li{margin:10px 0}.mission-list label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.mission-list input{width:18px;height:18px}
+
+.exam-format-guide{border:1px solid #cbd8ee;background:#f6f8fd;border-radius:12px;padding:14px;margin:14px 0}.exam-format-guide ul{padding-left:20px;margin:9px 0}.exam-format-guide li{margin:7px 0}.exam-format-guide a{font-weight:700}.question-passage{white-space:pre-line;background:#f7f9fc;border-left:4px solid #6682bb;border-radius:8px;padding:14px;margin:12px 0;line-height:1.65;color:#27364c}.subject-result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 18px}.subject-result-grid .stat-card{display:grid;gap:4px}.reading-day-checks{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.reading-day-checks label,.mission-explain{display:inline-flex;align-items:center;gap:5px;border:1px solid #d9e1ec;border-radius:9px;padding:7px 9px}.reading-day-checks input,.mission-explain input{width:16px;height:16px}.mission-explain{margin-top:8px}
