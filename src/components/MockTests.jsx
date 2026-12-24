@@ -4,19 +4,27 @@ import { learningStages, topicLibrary } from '../data.js';
 const YEAR_INDEX = { year4: 0, year5: 1, year6: 2 };
 const EXAM_LABELS = { kent: 'Kent Test practice', sutton: 'Sutton SET practice' };
 
-function buildPaper(year, exam) {
-  const questionIndexes = [YEAR_INDEX[year], Math.min(YEAR_INDEX[year] + 1, 3)];
+function buildPaper(year, exam, paperNumber) {
   const questions = [];
   topicLibrary.forEach(section => {
     if (exam === 'sutton' && !['maths', 'english'].includes(section.id)) return;
     section.topics.forEach(topic => {
       const badge = exam === 'kent' ? 'K' : 'S';
       if (!topic.badges.includes(badge)) return;
-      questionIndexes.forEach((questionIndex, position) => {
+      const first = YEAR_INDEX[year];
+      // Two non-overlapping papers per year level, using the four existing
+      // authored questions in each topic. Year 4 starts gently; later years
+      // move to the more demanding questions.
+      const indexes = year === 'year4'
+        ? (paperNumber === 1 ? [0, 1] : [2, 3])
+        : year === 'year5'
+          ? (paperNumber === 1 ? [1, 2] : [0, 3])
+          : (paperNumber === 1 ? [2, 3] : [0, 1]);
+      indexes.forEach((questionIndex, position) => {
         const q = topic.questions[questionIndex];
         if (!q) return;
         questions.push({
-          id: topic.id + '-' + questionIndex,
+          id: topic.id + '-p' + paperNumber + '-' + questionIndex,
           subject: section.label,
           topicId: topic.id,
           topicTitle: topic.title,
@@ -35,7 +43,8 @@ function buildPaper(year, exam) {
 function MockSelection({ onStart, attempts }) {
   const [year, setYear] = useState('year4');
   const [exam, setExam] = useState('kent');
-  const paper = useMemo(() => buildPaper(year, exam), [year, exam]);
+  const [paperNumber, setPaperNumber] = useState(1);
+  const paper = useMemo(() => buildPaper(year, exam, paperNumber), [year, exam, paperNumber]);
   const latest = attempts[0];
   return <section className="panel mock-selection">
     <h2>📝 Mock tests</h2>
@@ -47,10 +56,11 @@ function MockSelection({ onStart, attempts }) {
       <button className={exam==='kent'?'selected':''} onClick={()=>setExam('kent')}><b>Kent Test</b><span>Maths · English · Verbal reasoning · Non-verbal reasoning</span></button>
       <button className={exam==='sutton'?'selected':''} onClick={()=>setExam('sutton')}><b>Sutton SET</b><span>Maths · English</span></button>
     </div>
-    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original practice questions selected from the learning library. This is not an official Quest or Sutton examination paper. {exam==='kent'?'The separate Kent writing task and OMR answer sheet are not simulated in this multiple-choice paper.':''}</p>
-      <button className="primary wide" onClick={()=>onStart({year,exam,questions:paper})}>Start mock paper</button>
+    <h3>3. Choose a paper</h3><div className="mock-paper-choices">{[1,2].map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>{number===1?'Set A':'Set B'} · Different questions</small></button>)}</div>
+    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original questions written for this learning app, informed by publicly available familiarisation guidance. This is not an official Quest or Sutton examination paper. {exam==='kent'?'Kent's separate writing task and OMR answer sheet are not simulated in this multiple-choice paper.':''}</p>
+      <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start mock paper</button>
     </div>
-    {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
+    {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
   </section>;
 }
 
@@ -85,6 +95,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
       examLabel: EXAM_LABELS[paper.exam],
       year: paper.year,
       yearLabel: paper.year.replace('year', 'Year '),
+      paperNumber: paper.paperNumber,
       date: new Date().toISOString(),
       score,
       total: items.length,
@@ -92,7 +103,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
     });
   };
   return <section className="panel mock-paper">
-    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')}</span><h2>Mock paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
+    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>Mock paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
     <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+(answers[q.id]!==undefined?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
     <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div><h3>{current+1}. {question.question}</h3><div className="answers">{question.options.map((option,index)=><button key={index} className={answers[question.id]===index?'chosen':''} aria-pressed={answers[question.id]===index} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>)}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper.</p></article>
@@ -105,7 +116,7 @@ function MockResults({ result, onBack }) {
   const percentage = Math.round(result.score / result.total * 100);
   const wrong = result.items.filter(item => !item.correct);
   return <section className="panel mock-results">
-    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your mock test results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · {new Date(result.date).toLocaleString()}</p></div>
+    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your mock test results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · Paper {result.paperNumber} · {new Date(result.date).toLocaleString()}</p></div>
     <div className="mock-score-panel"><strong>{result.score}/{result.total}</strong><span>{percentage}%</span><p>{percentage>=80?'Great work! Keep practising carefully.':percentage>=60?'Good effort. Review the explanations and try again.':'Every mistake is a chance to learn. Work through the examples below.'}</p></div>
     <div className="stats-grid"><div className="stat-card"><span>Correct</span><strong>{result.score}</strong></div><div className="stat-card"><span>To review</span><strong>{wrong.length}</strong></div><div className="stat-card"><span>Questions</span><strong>{result.total}</strong></div></div>
     <h3>Review every answer</h3>
@@ -129,5 +140,5 @@ export default function MockTests({ attempts = [], onSave }) {
   if (result) return <MockResults result={result} onBack={()=>setResult(null)}/>;
   if (reviewSaved) return <MockResults result={reviewSaved} onBack={()=>setReviewSaved(null)}/>;
   if (paper) return <MockPaper paper={paper} onSubmit={completePaper} onCancel={()=>setPaper(null)}/>;
-  return <><MockSelection onStart={startPaper} attempts={attempts}/>{attempts.length>0&&<section className="panel"><h3>Previous mock papers</h3>{attempts.map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
+  return <><MockSelection onStart={startPaper} attempts={attempts}/>{attempts.length>0&&<section className="panel"><h3>Previous mock papers</h3>{attempts.map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
 }
