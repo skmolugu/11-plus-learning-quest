@@ -65,7 +65,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
   const question = paper.questions[current];
   const answered = Object.keys(answers).length;
   const unanswered = paper.questions.length - answered;
-  const choose = optionIndex => setAnswers(previous => {if(question.type!=='select-two')return {...previous,[question.id]:optionIndex};const current=previous[question.id]||[];return {...previous,[question.id]:current.includes(optionIndex)?current.filter(x=>x!==optionIndex):current.length<2?[...current,optionIndex]:current};});
+  const choose = optionIndex => setAnswers(previous => {if(question.type!=='select-two')return {...previous,[question.id]:optionIndex};const current=previous[question.id]||[];const next=current.includes(optionIndex)?current.filter(x=>x!==optionIndex):current.length<2?[...current,optionIndex]:current;const updated={...previous};if(next.length)updated[question.id]=next;else delete updated[question.id];return updated;});
   const submit = () => {
     const message = unanswered
       ? 'You have ' + unanswered + ' unanswered question(s). Submit anyway? You cannot change answers afterwards.'
@@ -76,9 +76,9 @@ function MockPaper({ paper, onSubmit, onCancel }) {
       subject: q.subject,
       topicTitle: q.topicTitle,
       question: q.question,
-      selected: answers[q.id] === undefined ? null : Array.isArray(answers[q.id]) ? answers[q.id].map(i=>q.options[i]).join(', ') : q.options[answers[q.id]],
+      selected: answers[q.id] === undefined || (Array.isArray(answers[q.id])&&!answers[q.id].length) ? null : Array.isArray(answers[q.id]) ? answers[q.id].map(i=>q.options[i]).join(', ') : q.options[answers[q.id]],
       correctAnswer: q.type==='select-two' ? q.correctIndices.map(i=>q.options[i]).join(', ') : q.options[q.correctIndex],
-      correct: q.type==='select-two' ? JSON.stringify([...(answers[q.id]||[])].sort())===JSON.stringify([...q.correctIndices].sort()) : answers[q.id] === q.correctIndex,
+      correct: q.type==='select-two' ? JSON.stringify([...(answers[q.id]||[])].sort((a,b)=>a-b))===JSON.stringify([...q.correctIndices].sort((a,b)=>a-b)) : answers[q.id] === q.correctIndex,
       explanation: q.explanation,
       simpleExample: q.simpleExample,
       passage: q.passage,
@@ -103,7 +103,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
     <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
     <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining · Time {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+(answers[q.id]!==undefined?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
-    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3>{question.type==='select-two'&&<p className="muted small">Select TWO answers. You can change your choices before submitting.</p>}<div className="answers">{question.options.map((option,index)=>{const selected=question.type==='select-two'?(answers[question.id]||[]).includes(index):answers[question.id]===index;return <button key={index} className={selected?'chosen':''} aria-pressed={selected} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>;})}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper.</p></article>
+    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3>{question.type==='select-two'&&<p className="muted small">Select TWO answers. You can change your choices before submitting.</p>}<div className="answers">{question.options.map((option,index)=>{const selected=question.type==='select-two'?(answers[question.id]||[]).includes(index):answers[question.id]===index;return <button key={index} className={selected?'chosen':''} aria-pressed={selected} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>;})}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper. No marks are deducted for an incorrect answer.</p></article>
     <div className="mock-paper-actions"><button onClick={()=>setCurrent(value=>Math.max(0,value-1))} disabled={current===0}>← Previous</button>{current<paper.questions.length-1&&<button className="primary" onClick={()=>setCurrent(value=>Math.min(paper.questions.length-1,value+1))}>Next question →</button>}<button className="primary mock-submit" onClick={submit}>Submit answers</button></div>
     <button className="mock-exit-link" onClick={onCancel}>Save nothing and exit paper</button>
   </section>;
