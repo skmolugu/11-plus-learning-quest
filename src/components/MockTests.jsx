@@ -1,56 +1,25 @@
 import { useMemo, useState } from 'react';
-import { days, learningActivities, learningStages, topicLibrary } from '../data.js';
+import { learningStages } from '../data.js';
+import { extendedQuestionBank } from '../data/extendedQuestions.js';
 
 const YEAR_INDEX = { year4: 0, year5: 1, year6: 2 };
 const EXAM_LABELS = { kent: 'Kent Test practice', sutton: 'Sutton SET practice' };
 
 function buildPaper(year, exam, paperNumber) {
-  const badge = exam === 'kent' ? 'K' : 'S';
-  const pool = [];
-  const seen = new Set();
-  const addQuestion = (question, meta) => {
-    const text = question?.[0];
-    if (!text || seen.has(text.trim().toLowerCase())) return;
-    seen.add(text.trim().toLowerCase());
-    pool.push({ id: meta.id, subject: meta.subject, topicId: meta.topicId, topicTitle: meta.topicTitle,
-      question: text, options: question[1], correctIndex: question[2], explanation: question[3],
-      simpleExample: meta.simpleExample || meta.learn || question[3] });
-  };
-  topicLibrary.forEach(section => {
-    if (exam === 'sutton' && !['maths', 'english'].includes(section.id)) return;
-    section.topics.forEach(topic => {
-      if (!topic.badges.includes(badge)) return;
-      topic.questions.forEach((q, index) => addQuestion(q, {
-        id: topic.id + '-library-' + index, subject: section.label, topicId: topic.id, topicTitle: topic.title,
-        simpleExample: topic.examples?.[index % (topic.examples.length || 1)] || topic.learn, learn: topic.learn
-      }));
-    });
+  const allowed = exam === 'sutton' ? ['Maths', 'English'] : ['Maths', 'English', 'Verbal reasoning', 'Non-verbal reasoning'];
+  const pool = (extendedQuestionBank[year] || []).filter(q => allowed.includes(q.subject));
+  const seed = (year === 'year4' ? 3 : year === 'year5' ? 7 : 11) + (exam === 'sutton' ? 17 : 0);
+  const ordered = [...pool].sort((a,b) => {
+    const ai = Number(a.id.split('-').pop()), bi = Number(b.id.split('-').pop());
+    const ah = (ai * 37 + seed * 13 + a.subject.length * 11) % pool.length;
+    const bh = (bi * 37 + seed * 13 + b.subject.length * 11) % pool.length;
+    return ah - bh || a.id.localeCompare(b.id);
   });
-  (learningActivities[year] || []).forEach(activity => {
-    if (exam === 'sutton' && !['Maths', 'English'].includes(activity.subject)) return;
-    activity.questions.forEach((q, index) => addQuestion(q, {
-      id: activity.id + '-' + index, subject: activity.subject, topicId: activity.id, topicTitle: activity.title,
-      simpleExample: activity.examples?.[index % (activity.examples.length || 1)] || activity.learn, learn: activity.learn
-    }));
-  });
-  days.forEach((day, dayIndex) => {
-    if (exam === 'sutton' && !['Maths', 'English'].includes(day.subject)) return;
-    if (exam === 'kent' && !['Maths', 'English', 'Verbal reasoning', 'Non-verbal reasoning'].includes(day.subject)) return;
-    day.qs.forEach((q, index) => addQuestion(q, {
-      id: 'weekly-' + dayIndex + '-' + index, subject: day.subject, topicId: 'weekly-' + dayIndex,
-      topicTitle: day.title, simpleExample: day.examples?.[index % (day.examples.length || 1)] || day.learn, learn: day.learn
-    }));
-  });
-  if (!pool.length) return [];
-  const count = Math.min(10, pool.length);
-  const seed = YEAR_INDEX[year] * 17 + (exam === 'sutton' ? 23 : 0);
-  const ordered = pool.map((question, index) => ({ question, key: (index * 37 + seed * 13) % pool.length }))
-    .sort((x, y) => x.key - y.key).map(item => item.question);
-  const startIndex = ((paperNumber - 1) * count + YEAR_INDEX[year] * 5) % ordered.length;
-  return Array.from({ length: count }, (_, index) => {
-    const question = ordered[(startIndex + index) % ordered.length];
-    return { ...question, id: question.id + '-paper' + paperNumber + '-q' + index };
-  });
+  const start = (paperNumber - 1) * 10;
+  return ordered.slice(start, start + 10).map((q,index) => ({
+    ...q, id: q.id + '-paper' + paperNumber + '-q' + index,
+    simpleExample: q.simpleExample || q.explanation
+  }));
 }
 function MockSelection({ onStart, attempts }) {
   const [year, setYear] = useState('year4');
@@ -60,7 +29,7 @@ function MockSelection({ onStart, attempts }) {
   const latest = attempts[0];
   return <section className="panel mock-selection">
     <h2>📝 Mock tests</h2>
-    <p className="muted">Choose your current school year and exam. Each paper contains up to 10 distinct questions drawn from the year-specific lessons, topic library and weekly practice bank. Question selection changes between papers; answers appear only after final submission. You will see your score and explanations only after submitting the whole paper.</p>
+    <p className="muted">Choose your current school year and exam. Each paper contains 10 original questions. The ten papers use separate question sets for the selected year and exam; answers appear only after final submission. You will see your score and explanations only after submitting the whole paper.</p>
     <h3>1. Current school year</h3>
     <div className="year-switch">{learningStages.map(stage=><button key={stage.id} className={year===stage.id?'active':''} onClick={()=>setYear(stage.id)}>{stage.label.split(' · ')[0]}<small>{stage.age}</small></button>)}</div>
     <h3>2. Choose your exam practice</h3>
@@ -69,7 +38,7 @@ function MockSelection({ onStart, attempts }) {
       <button className={exam==='sutton'?'selected':''} onClick={()=>setExam('sutton')}><b>Sutton SET</b><span>Maths · English</span></button>
     </div>
     <h3>3. Choose a paper</h3><div className="mock-paper-choices">{Array.from({length:10},(_,index)=>index+1).map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>Practice set {number}</small></button>)}</div>
-    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Up to ten unique questions selected from the app’s original, age-appropriate question bank. These are practice papers, not official examination papers. {exam==='kent'?"Kent's separate writing task and OMR answer sheet are not simulated in this multiple-choice paper.":''}</p>
+    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Ten unique questions from an expanded original, year-specific question bank. Each paper in this series has its own set. These are practice papers, not official examination papers. {exam==='kent'?"This is a learning practice set, not a full Kent paper: it does not reproduce the live answer-sheet process or the separate writing task.":''}</p>
       <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start mock paper</button>
     </div>
     {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
