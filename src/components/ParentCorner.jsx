@@ -22,7 +22,7 @@ function ParentCorner({ state, learner, user, cloudBusy, message, restore, onUpd
   };
   const examReadiness=[examIndicator('kent'),examIndicator('sutton')];
   const topicStats={};
-  attempted.forEach(x=>{const exam=x.exam||'practice',name=(x.topicTitle||x.subject||'Other').trim(),key=exam+'::'+name;topicStats[key]||={correct:0,total:0,subject:x.subject||'Practice',exam};topicStats[key].total++;if(x.correct)topicStats[key].correct++;});
+  recent.forEach(p=>(p.items||[]).filter(x=>x.selected!==null&&x.selected!==undefined).forEach(x=>{const exam=p.exam||'practice',name=(x.topicTitle||x.subject||'Other').trim(),key=exam+'::'+name;topicStats[key]||={correct:0,total:0,subject:x.subject||'Practice',exam};topicStats[key].total++;if(x.correct)topicStats[key].correct++;}));
   const topicRows=Object.entries(topicStats).map(([key,v])=>({key,name:key.split('::')[1],exam:v.exam,subject:v.subject,score:Math.round(v.correct/v.total*100),total:v.total})).sort((a,b)=>a.score-b.score);
   const subjects={};
   recent.forEach(p=>(p.items||[]).forEach(x=>{if(!x.subject)return;const exam=p.exam||'practice',key=exam+'::'+x.subject;subjects[key]||={correct:0,total:0,exam,subject:x.subject};subjects[key].total++;if(x.correct)subjects[key].correct++;}));
