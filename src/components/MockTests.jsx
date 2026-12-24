@@ -56,12 +56,14 @@ function MockSelection({ onStart, attempts, learnerYear }) {
   </section>;
 }
 
-function MockPaper({ paper, onSubmit, onCancel }) {
-  const startedAt = useRef(Date.now());
+function MockPaper({ paper, onSubmit, onCancel, storageKey }) {
+  const draft=useMemo(()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'null');return value&&value.year===paper.year&&value.exam===paper.exam&&value.paperNumber===paper.paperNumber?value:null;}catch{return null;}},[storageKey,paper.year,paper.exam,paper.paperNumber]);
+  const startedAt = useRef(draft?.startedAt||Date.now());
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => { const timer = window.setInterval(() => setElapsed(Math.floor((Date.now()-startedAt.current)/1000)),1000); return () => window.clearInterval(timer); }, []);
-  const [answers, setAnswers] = useState({});
-  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState(draft?.answers||{});
+  const [current, setCurrent] = useState(draft?.current||0);
+  useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify({year:paper.year,exam:paper.exam,paperNumber:paper.paperNumber,startedAt:startedAt.current,answers,current}));}catch{}},[storageKey,paper.year,paper.exam,paper.paperNumber,answers,current]);
   const question = paper.questions[current];
   const answered = paper.questions.filter(q=>q.type==='select-two'?(answers[q.id]||[]).length===2:answers[q.id]!==undefined).length;
   const unanswered = paper.questions.length - answered;
@@ -129,14 +131,16 @@ function MockResults({ result, onBack }) {
   </section>;
 }
 
-export default function MockTests({ attempts = [], onSave, learnerYear = 4 }) {
-  const [paper, setPaper] = useState(null);
+export default function MockTests({ attempts = [], onSave, learnerYear = 4, learnerId }) {
+  const storageKey='11plus-active-paper:'+(learnerId||'local');
+  const [paper, setPaper] = useState(()=>{try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');return saved?.year&&saved?.exam&&saved?.paperNumber?{...saved,questions:buildPaper(saved.year,saved.exam,saved.paperNumber)}:null;}catch{return null;}});
   const [result, setResult] = useState(null);
   const [reviewSaved, setReviewSaved] = useState(null);
-  const startPaper = selection => { setPaper(selection); setResult(null); setReviewSaved(null); };
-  const completePaper = record => { onSave(record); setResult(record); setPaper(null); };
+  const startPaper = selection => { try{localStorage.setItem(storageKey,JSON.stringify({...selection,startedAt:Date.now(),answers:{},current:0}));}catch{} setPaper(selection); setResult(null); setReviewSaved(null); };
+  const cancelPaper = () => { try{localStorage.removeItem(storageKey);}catch{} setPaper(null); };
+  const completePaper = record => { try{localStorage.removeItem(storageKey);}catch{} onSave(record); setResult(record); setPaper(null); };
   if (result) return <MockResults result={result} onBack={()=>setResult(null)}/>;
   if (reviewSaved) return <MockResults result={reviewSaved} onBack={()=>setReviewSaved(null)}/>;
-  if (paper) return <MockPaper paper={paper} onSubmit={completePaper} onCancel={()=>setPaper(null)}/>;
+  if (paper) return <MockPaper paper={paper} onSubmit={completePaper} onCancel={cancelPaper} storageKey={storageKey}/>;
   return <><MockSelection onStart={startPaper} attempts={attempts} learnerYear={learnerYear}/>{attempts.length>0&&<section className="panel"><h3>Previous practice papers</h3>{[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
 }
