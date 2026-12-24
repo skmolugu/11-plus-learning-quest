@@ -37,7 +37,7 @@ function MockSelection({ onStart, onResume, attempts, learnerYear, savedDraft })
   const [exam, setExam] = useState('kent');
   const [paperNumber, setPaperNumber] = useState(1);
   const paper = useMemo(() => buildPaper(year, exam, paperNumber), [year, exam, paperNumber]);
-  const latest = [...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+  const latest = [...attempts].filter(x=>x.exam===exam&&x.year===year).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
   return <section className="panel mock-selection">
     <h2>📝 Practice papers</h2>
     <p className="muted">Choose your current school year and exam. Choose a 20-question practice paper for your school year. Questions are drawn from a broader original bank, balanced across the selected exam’s subjects, with answer positions mixed. These are focused practice sets, not full-length official exam simulations.</p>
