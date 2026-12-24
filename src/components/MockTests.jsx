@@ -40,7 +40,7 @@ function MockSelection({ onStart, onResume, attempts, learnerYear, savedDraft })
   const latest = [...attempts].filter(x=>x.exam===exam&&x.year===year).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
   return <section className="panel mock-selection">
     <h2>📝 Practice papers</h2>
-    <p className="muted">Choose your current school year and exam. Choose a 20-question practice paper for your school year. Questions are drawn from a broader original bank, balanced across the selected exam’s subjects, with answer positions mixed. These are focused practice sets, not full-length official exam simulations.</p>
+    <p className="muted">Choose your current school year and exam. Choose a 20-question practice paper for your school year. The practice bank contains 960 original question variants across Years 4–6. Questions are balanced across the selected exam’s subjects, and answer positions are mixed. These are focused practice sets, not full-length official exam simulations.</p>
     <h3>1. Current school year</h3>
     <div className="year-switch">{learningStages.map(stage=><button key={stage.id} className={year===stage.id?'active':''} onClick={()=>setYear(stage.id)}>{stage.label.split(' · ')[0]}<small>{stage.age}</small></button>)}</div>
     <h3>2. Choose your exam practice</h3>
