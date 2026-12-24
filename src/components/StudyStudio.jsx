@@ -17,10 +17,13 @@ const reasoningTips = [
   {title:'3. Prove word links',example:'Puppy : dog = kitten : cat. Both pairs mean young animal : adult animal.',try:'Bird : nest = bee : ___.',answer:'Hive. Both pairs connect an animal with its home.'}
 ];
 
-export default function StudyStudio() {
+export default function StudyStudio({ attempts = [] }) {
  const [year,setYear]=useState('year4'),[exam,setExam]=useState('kent'),[subject,setSubject]=useState('Maths');
- const [showAnswers,setShowAnswers]=useState(false),[writingPrompt,setWritingPrompt]=useState(0);
- const questions=useMemo(()=> (extendedQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject).slice(0,10),[year,exam,subject]);
+ const [showAnswers,setShowAnswers]=useState(false),[writingPrompt,setWritingPrompt]=useState(0),[focusTopic,setFocusTopic]=useState('all');
+ const pool=useMemo(()=> (extendedQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject),[year,exam,subject]);
+ const topicChoices=[...new Set(pool.map(q=>q.topicTitle))];
+ const weakTopics=useMemo(()=>{const stats={};attempts.slice(0,5).forEach(p=>(p.items||[]).forEach(x=>{if(!x.topicTitle||!x.subject)return;const k=x.topicTitle;stats[k]||={correct:0,total:0};stats[k].total++;if(x.correct)stats[k].correct++;}));return Object.entries(stats).filter(([,v])=>v.total>=2&&v.correct/v.total<.8).map(([name])=>name);},[attempts]);
+ const questions=useMemo(()=>{const selected=focusTopic==='all'?pool:pool.filter(q=>q.topicTitle===focusTopic);return selected.slice(0,10);},[pool,focusTopic]);
  const subjects=exam==='kent'?['Maths','English','Verbal reasoning','Non-verbal reasoning']:['Maths','English'];
  return <section className="panel study-studio">
   <h2>📖 Reading and reasoning studio</h2>
@@ -31,11 +34,12 @@ export default function StudyStudio() {
   <div className="reasoning-cards">{reasoningTips.map((tip,i)=><article className="reasoning-card" key={tip.title}><b>{tip.title}</b><p>{tip.example}</p><p><b>Try it:</b> {tip.try}</p><details><summary>Show explanation</summary><p>{tip.answer}</p></details></article>)}</div>
   {exam==='kent'?<section className="exam-extension"><h3>✍️ Kent-style writing practice</h3><p>Practise planning and organising a short piece of writing. This is an optional learning activity, not a scored multiple-choice question.</p><label>Choose a prompt<select value={writingPrompt} onChange={e=>setWritingPrompt(Number(e.target.value))}>{kentWritingPrompts.map((p,i)=><option value={i} key={p}>Prompt {i+1}</option>)}</select></label><div className="writing-prompt"><b>{kentWritingPrompts[writingPrompt]}</b><p>Plan: opening · describe the setting · build an interesting event · finish clearly.</p><p>Write on paper for 20–30 minutes, then check paragraphs, punctuation, spelling and vocabulary.</p></div></section>:<section className="exam-extension"><h3>📚 Sutton-style reading and comprehension</h3><p>{suttonPassage}</p><ol><li>Where was Mira when the rain began?</li><li>What clue showed that the suitcase might have been lost?</li><li>How did Mira and the inspector help?</li></ol><p className="muted small">Answer in full sentences and point to evidence in the passage.</p></section>}
   <h3>Printable practice worksheet</h3>
-  <p className="muted">Choose a subject and print ten original questions with a separate answer key. Work on paper, then mark together.</p>
+  <p className="muted">Choose a subject and topic to print up to ten original questions with a separate answer key. Topics marked ★ are currently weaker in recent mock results, where enough attempts are available.</p>
   <div className="worksheet-controls">
    <label>School year<select value={year} onChange={e=>setYear(e.target.value)}><option value="year4">Year 4</option><option value="year5">Year 5</option><option value="year6">Year 6</option></select></label>
    <label>Exam practice<select value={exam} onChange={e=>{setExam(e.target.value);setSubject('Maths');}}><option value="kent">Kent</option><option value="sutton">Sutton</option></select></label>
-   <label>Subject<select value={subject} onChange={e=>setSubject(e.target.value)}>{subjects.map(s=><option key={s}>{s}</option>)}</select></label>
+   <label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setFocusTopic('all');}}>{subjects.map(s=><option key={s}>{s}</option>)}</select></label>
+   <label>Topic focus<select value={focusTopic} onChange={e=>setFocusTopic(e.target.value)}><option value="all">All topics</option>{topicChoices.map(t=><option key={t} value={t}>{weakTopics.includes(t)?'★ Needs practice · ':''}{t}</option>)}</select></label>
   </div>
   {questions.length?<><div id="worksheet-print" className="worksheet-paper">
     <div className="worksheet-heading"><h2>11+ Learning Quest · Practice worksheet</h2><p>{year.replace('year','Year ')} · {exam==='kent'?'Kent Test practice':'Sutton SET practice'} · {subject}</p><p>Name: __________________________ Date: ______________</p><p>Instructions: Choose the best answer. Show your working on the page.</p></div>
