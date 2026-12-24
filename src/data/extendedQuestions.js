@@ -5,7 +5,7 @@ const makeQ = (id, subject, topicTitle, question, options, correctIndex, explana
 const mathsFor = year => {
   const level = YEAR_LEVEL[year], out = [];
   for (let i=1;i<=50;i++) {
-    const a=12+i*(level+2), b=3+((i*7)%(8+level*3)), mode=i%5;
+    const base=year==='year4'?8:year==='year5'?18:28, a=base+i*level, b=2+((i*7)%(year==='year4'?5:year==='year5'?8:11)), mode=i%5;
     let question,answer,topic;
     if(mode===0){answer=a+b;question=`A library has ${a} storybooks and ${b} reference books. How many books are there altogether?`;topic='Addition and word problems';}
     else if(mode===1){const larger=a+b+10;answer=larger-b;question=`A school has ${larger} pencils and gives ${b} away. How many pencils remain?`;topic='Subtraction and word problems';}
@@ -17,7 +17,7 @@ const mathsFor = year => {
   return out;
 };
 const wordPairs=[
-['ancient','very old'],['cautious','careful'],['enormous','huge'],['reluctant','unwilling'],['fragile','easily broken'],['rapid','quick'],['silent','quiet'],['assist','help'],['fortunate','lucky'],['purchase','buy'],['diminish','decrease'],['observe','notice'],['scarce','rare'],['commence','begin'],['conclude','finish'],['generous','giving'],['weary','tired'],['brilliant','excellent'],['vacant','empty'],['conceal','hide'],['predict','forecast'],['select','choose'],['expand','grow'],['reply','answer'],['accurate','correct'],['miserable','unhappy'],['vivid','bright'],['permit','allow'],['swift','fast'],['obtain','get'],['beneath','under'],['ordinary','usual'],['complex','complicated'],['genuine','real'],['drowsy','sleepy'],['timid','shy'],['abundant','plentiful'],['brief','short'],['delighted','pleased'],['remote','distant'],['essential','necessary'],['hesitate','pause'],['frequent','common'],['mend','repair'],['depart','leave'],['eager','keen'],['visible','able to be seen'],['improve','make better'],['fortunate','lucky'],['discover','find']];
+['ancient','very old'],['cautious','careful'],['enormous','huge'],['reluctant','unwilling'],['fragile','easily broken'],['rapid','quick'],['silent','quiet'],['assist','help'],['fortunate','lucky'],['purchase','buy'],['diminish','decrease'],['observe','notice'],['scarce','rare'],['commence','begin'],['conclude','finish'],['generous','giving'],['weary','tired'],['brilliant','excellent'],['vacant','empty'],['conceal','hide'],['predict','forecast'],['select','choose'],['expand','grow'],['reply','answer'],['accurate','correct'],['miserable','unhappy'],['vivid','bright'],['permit','allow'],['swift','fast'],['obtain','get'],['beneath','under'],['ordinary','usual'],['complex','complicated'],['genuine','real'],['drowsy','sleepy'],['timid','shy'],['abundant','plentiful'],['brief','short'],['delighted','pleased'],['remote','distant'],['essential','necessary'],['hesitate','pause'],['frequent','common'],['mend','repair'],['depart','leave'],['eager','keen'],['visible','able to be seen'],['improve','make better'],['discover','find'],['wander','roam'],['scarce','in short supply'],['assist','help out']];
 const englishFor=year=>wordPairs.map(([word,meaning],i)=>{
  const distractors=['tiny','noisy','late','careless'],base=[meaning,distractors[i%4],distractors[(i+1)%4],distractors[(i+2)%4]],shift=(i+YEAR_LEVEL[year])%4;
  const options=base.map((_,j)=>base[(j+shift)%4]);
