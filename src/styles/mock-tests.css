@@ -14,3 +14,5 @@
  .worksheet-answer-key{break-before:page;page-break-before:always}
  .worksheet-question{break-inside:avoid}
 }
+
+.mission-list{padding-left:20px}.mission-list li{margin:10px 0}.mission-list label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.mission-list input{width:18px;height:18px}
