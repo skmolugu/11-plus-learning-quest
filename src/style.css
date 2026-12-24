@@ -1,3 +1,5 @@
 @import './styles/base.css';
 @import './styles/weekly.css';
 @import './styles/deep-dive.css';
+
+@import './styles/mock-tests.css';
