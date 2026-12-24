@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { learningStages } from '../data.js';
 import { extendedQuestionBank } from '../data/extendedQuestions.js';
 
@@ -46,6 +46,9 @@ function MockSelection({ onStart, attempts }) {
 }
 
 function MockPaper({ paper, onSubmit, onCancel }) {
+  const startedAt = useRef(Date.now());
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => { const timer = window.setInterval(() => setElapsed(Math.floor((Date.now()-startedAt.current)/1000)),1000); return () => window.clearInterval(timer); }, []);
   const [answers, setAnswers] = useState({});
   const [current, setCurrent] = useState(0);
   const question = paper.questions[current];
@@ -78,6 +81,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
       yearLabel: paper.year.replace('year', 'Year '),
       paperNumber: paper.paperNumber,
       date: new Date().toISOString(),
+      durationSeconds: Math.round((Date.now()-startedAt.current)/1000),
       score,
       total: items.length,
       items,
@@ -85,7 +89,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
   };
   return <section className="panel mock-paper">
     <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>Mock paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
-    <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
+    <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining · Time {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+(answers[q.id]!==undefined?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
     <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div><h3>{current+1}. {question.question}</h3><div className="answers">{question.options.map((option,index)=><button key={index} className={answers[question.id]===index?'chosen':''} aria-pressed={answers[question.id]===index} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>)}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper.</p></article>
     <div className="mock-paper-actions"><button onClick={()=>setCurrent(value=>Math.max(0,value-1))} disabled={current===0}>← Previous</button>{current<paper.questions.length-1&&<button className="primary" onClick={()=>setCurrent(value=>Math.min(paper.questions.length-1,value+1))}>Next question →</button>}<button className="primary mock-submit" onClick={submit}>Final submit</button></div>
@@ -97,7 +101,7 @@ function MockResults({ result, onBack }) {
   const percentage = Math.round(result.score / result.total * 100);
   const wrong = result.items.filter(item => !item.correct);
   return <section className="panel mock-results">
-    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your mock test results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · Paper {result.paperNumber} · {new Date(result.date).toLocaleString()}</p></div>
+    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your mock test results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · Paper {result.paperNumber} · {new Date(result.date).toLocaleString()}{result.durationSeconds?` · Time taken ${Math.floor(result.durationSeconds/60)}m ${result.durationSeconds%60}s`:''}</p></div>
     <div className="mock-score-panel"><strong>{result.score}/{result.total}</strong><span>{percentage}%</span><p>{percentage>=80?'Great work! Keep practising carefully.':percentage>=60?'Good effort. Review the explanations and try again.':'Every mistake is a chance to learn. Work through the examples below.'}</p></div>
     <div className="stats-grid"><div className="stat-card"><span>Correct</span><strong>{result.score}</strong></div><div className="stat-card"><span>To review</span><strong>{wrong.length}</strong></div><div className="stat-card"><span>Questions</span><strong>{result.total}</strong></div></div>
     <h3>Review every answer</h3>
