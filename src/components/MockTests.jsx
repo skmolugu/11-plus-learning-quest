@@ -43,7 +43,7 @@ function buildPaper(year, exam, paperNumber) {
   });
   if (!pool.length) return [];
   const count = Math.min(10, pool.length);
-  const seed = (paperNumber - 1) * 11 + YEAR_INDEX[year] * 17 + (exam === 'sutton' ? 23 : 0);
+  const seed = YEAR_INDEX[year] * 17 + (exam === 'sutton' ? 23 : 0);
   const ordered = pool.map((question, index) => ({ question, key: (index * 37 + seed * 13) % pool.length }))
     .sort((x, y) => x.key - y.key).map(item => item.question);
   const startIndex = ((paperNumber - 1) * count + YEAR_INDEX[year] * 5) % ordered.length;
