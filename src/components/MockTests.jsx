@@ -29,7 +29,7 @@ function MockSelection({ onStart, attempts }) {
   const latest = attempts[0];
   return <section className="panel mock-selection">
     <h2>📝 Mock tests</h2>
-    <p className="muted">Choose your current school year and exam. Each paper contains 10 original questions. The ten papers use separate question sets for the selected year and exam; answers appear only after final submission. You will see your score and explanations only after submitting the whole paper.</p>
+    <p className="muted">Choose your current school year and exam. Each paper contains 10 original questions. The ten papers use separate question sets for the selected year and exam; answers appear only after final submission. The expanded bank contains 510 original year-specific question variants across Years 4–6. You will see your score and explanations only after submitting the whole paper.</p>
     <h3>1. Current school year</h3>
     <div className="year-switch">{learningStages.map(stage=><button key={stage.id} className={year===stage.id?'active':''} onClick={()=>setYear(stage.id)}>{stage.label.split(' · ')[0]}<small>{stage.age}</small></button>)}</div>
     <h3>2. Choose your exam practice</h3>
