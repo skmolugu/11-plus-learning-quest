@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { learningStages } from '../data.js';
 import { examQuestionBank } from '../data/examQuestionBank.js';
 
@@ -59,12 +59,11 @@ function MockSelection({ onStart, onResume, attempts, learnerYear, savedDraft })
 
 function MockPaper({ paper, onSubmit, onCancel, storageKey }) {
   const draft=useMemo(()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'null');return value&&value.year===paper.year&&value.exam===paper.exam&&value.paperNumber===paper.paperNumber?value:null;}catch{return null;}},[storageKey,paper.year,paper.exam,paper.paperNumber]);
-  const startedAt = useRef(draft?.startedAt||Date.now());
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => { const timer = window.setInterval(() => setElapsed(Math.floor((Date.now()-startedAt.current)/1000)),1000); return () => window.clearInterval(timer); }, []);
+  const [elapsed, setElapsed] = useState(draft?.elapsedSeconds||0);
+  useEffect(() => { const timer = window.setInterval(() => setElapsed(value=>value+1),1000); return () => window.clearInterval(timer); }, []);
   const [answers, setAnswers] = useState(draft?.answers||{});
   const [current, setCurrent] = useState(draft?.current||0);
-  useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify({year:paper.year,exam:paper.exam,paperNumber:paper.paperNumber,startedAt:startedAt.current,answers,current}));}catch{}},[storageKey,paper.year,paper.exam,paper.paperNumber,answers,current]);
+  useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify({year:paper.year,exam:paper.exam,paperNumber:paper.paperNumber,elapsedSeconds:elapsed,answers,current}));}catch{}},[storageKey,paper.year,paper.exam,paper.paperNumber,answers,current]);
   const question = paper.questions[current];
   const answered = paper.questions.filter(q=>q.type==='select-two'?(answers[q.id]||[]).length===2:answers[q.id]!==undefined).length;
   const unanswered = paper.questions.length - answered;
@@ -96,14 +95,14 @@ function MockPaper({ paper, onSubmit, onCancel, storageKey }) {
       yearLabel: paper.year.replace('year', 'Year '),
       paperNumber: paper.paperNumber,
       date: new Date().toISOString(),
-      durationSeconds: Math.round((Date.now()-startedAt.current)/1000),
+      durationSeconds: elapsed,
       score,
       total: items.length,
       items,
     });
   };
   return <section className="panel mock-paper">
-    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2></div><button onClick={onCancel}>Save and exit</button></div>
+    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2>{draft&&<p className="muted small">Your saved paper has been restored. Continue where you left off.</p>}</div><button onClick={onCancel}>Save and exit</button></div>
     <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining · Time {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+((q.type==='select-two'?(answers[q.id]||[]).length===2:answers[q.id]!==undefined)?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
     <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3>{question.type==='select-two'&&<p className="muted small">Select TWO answers. Selected: {(answers[question.id]||[]).length}/2. You can change your choices before submitting.</p>}<div className="answers">{question.options.map((option,index)=>{const selected=question.type==='select-two'?(answers[question.id]||[]).includes(index):answers[question.id]===index;return <button key={index} className={selected?'chosen':''} aria-pressed={selected} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>;})}</div><p className="muted small mock-no-feedback">Your answers are saved on this device as you go. If you leave or refresh, reopen Practice to continue. Correct answers stay hidden until submission; no marks are deducted for incorrect answers.</p></article>
@@ -138,7 +137,7 @@ export default function MockTests({ attempts = [], onSave, learnerYear = 4, lear
   const [result, setResult] = useState(null);
   const [reviewSaved, setReviewSaved] = useState(null);
   const [savedDraft,setSavedDraft]=useState(null);
-  const startPaper = selection => { try{localStorage.setItem(storageKey,JSON.stringify({...selection,startedAt:Date.now(),answers:{},current:0}));}catch{} setSavedDraft(null);setPaper(selection); setResult(null); setReviewSaved(null); };
+  const startPaper = selection => { try{localStorage.setItem(storageKey,JSON.stringify({...selection,elapsedSeconds:0,answers:{},current:0}));}catch{} setSavedDraft(null);setPaper(selection); setResult(null); setReviewSaved(null); };
   const resumePaper = selection => {setSavedDraft(null);setPaper(selection);};
   const cancelPaper = () => {setSavedDraft(paper);setPaper(null);};
   const completePaper = record => { try{localStorage.removeItem(storageKey);}catch{} setSavedDraft(null);onSave(record); setResult(record); setPaper(null); };
