@@ -32,8 +32,8 @@ function buildPaper(year, exam, paperNumber) {
     return {...q,options:optionOrder.map(x=>x.option),correctIndex,correctIndices,id:q.id+'-paper'+paperNumber+'-q'+index,simpleExample:q.simpleExample||q.explanation};
   });
 }
-function MockSelection({ onStart, attempts }) {
-  const [year, setYear] = useState('year4');
+function MockSelection({ onStart, attempts, learnerYear }) {
+  const [year, setYear] = useState(learnerYear>=6?'year6':learnerYear>=5?'year5':'year4');
   const [exam, setExam] = useState('kent');
   const [paperNumber, setPaperNumber] = useState(1);
   const paper = useMemo(() => buildPaper(year, exam, paperNumber), [year, exam, paperNumber]);
@@ -129,7 +129,7 @@ function MockResults({ result, onBack }) {
   </section>;
 }
 
-export default function MockTests({ attempts = [], onSave }) {
+export default function MockTests({ attempts = [], onSave, learnerYear = 4 }) {
   const [paper, setPaper] = useState(null);
   const [result, setResult] = useState(null);
   const [reviewSaved, setReviewSaved] = useState(null);
@@ -138,5 +138,5 @@ export default function MockTests({ attempts = [], onSave }) {
   if (result) return <MockResults result={result} onBack={()=>setResult(null)}/>;
   if (reviewSaved) return <MockResults result={reviewSaved} onBack={()=>setReviewSaved(null)}/>;
   if (paper) return <MockPaper paper={paper} onSubmit={completePaper} onCancel={()=>setPaper(null)}/>;
-  return <><MockSelection onStart={startPaper} attempts={attempts}/>{attempts.length>0&&<section className="panel"><h3>Previous practice papers</h3>{[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
+  return <><MockSelection onStart={startPaper} attempts={attempts} learnerYear={learnerYear}/>{attempts.length>0&&<section className="panel"><h3>Previous practice papers</h3>{[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
 }
