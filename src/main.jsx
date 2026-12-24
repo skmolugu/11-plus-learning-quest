@@ -239,6 +239,7 @@ function TopicLibrary(){
   <h2>📚 Topic deep dive</h2>
   <p className="muted">Explore each subject in more detail. Choose a section, open a topic, learn the key ideas and practise with questions. The exam badges show where each topic is relevant.</p>
   <div className="exam-legend"><b>Exam guide</b><span className="exam-badge kent">K</span><span>Kent Test</span><span className="exam-badge sutton">S</span><span>Sutton SET</span><span className="muted small">A topic with both badges is useful for both exams.</span></div>
+  <div className="kent-update"><b>📢 Kent Test update — Quest Assessments from 2027</b><p>Kent is changing test provider from GL Assessment to Quest, but Kent County Council says the purpose, structure and timing stay the same: English &amp; Maths, verbal &amp; non-verbal reasoning, plus a 40-minute writing task that is not marked but may be considered in a Headteacher Assessment. Question presentation may differ.</p><p><a href="https://www.questassessments.com/parent-guidance-consortium/the-kent-test" target="_blank" rel="noreferrer">Read the official Quest Kent Test guidance and familiarisation materials ↗</a></p></div>
   <div className="topic-category-switch" aria-label="Subject sections">{topicLibrary.map(section=><button key={section.id} className={categoryId===section.id?'active':''} onClick={()=>selectCategory(section.id)}>{section.label}<small>{section.topics.length} topics</small></button>)}</div>
   <div className="topic-library-layout">
    <nav className="topic-library-list" aria-label={category.label+' topics'}><h3>{category.label} topics</h3>{category.topics.map(item=><button key={item.id} className={topic.id===item.id?'selected':''} onClick={()=>selectTopic(item.id)}><b>{item.title}</b><span>{item.level}</span><span className="badge-row">{item.badges.map(tag=><ExamBadge key={tag} tag={tag}/>)}</span></button>)}</nav>
@@ -254,10 +255,10 @@ function TopicLibrary(){
     <div className="activity-actions"><button className="primary" onClick={()=>setChecked(true)} disabled={Object.keys(answers).length!==topic.questions.length}>Check answers</button><button onClick={()=>{setAnswers({});setChecked(false);}}>Try again</button>{checked&&<b className="activity-score">Score: {score}/{topic.questions.length}</b>}</div>
    </article>
   </div>
-  <p className="muted small">The questions and explanations are original learning practice, not official exam questions. Kent Test includes verbal and non-verbal reasoning; Sutton SET focuses on English and Maths.</p>
+  <p className="muted small">The questions and explanations are original learning practice, not official exam questions. Kent Test includes English, Maths, verbal and non-verbal reasoning; Sutton SET focuses on English and Maths. These topic quizzes are single-answer learning checks, not a full Quest-format mock; official questions may sometimes ask pupils to select more than one answer.</p>
  </section>;
 }
-function ExamBadge({tag}){return <span className={'exam-badge '+(tag==='K'?'kent':'sutton')} title={tag==='K'?'Kent Test':'Sutton SET'}>{tag}</span>}
+function ExamBadge({tag}){return <span className={'exam-badge '+(tag==='K'?'kent':'sutton')} title={tag==='K'?'Kent Test · Quest Assessments from 2027':'Sutton SET'}>{tag}</span>}
 
 function Stat({label,value}){return <div className="stat-card"><span>{label}</span><strong>{value}</strong></div>}
 function ProgressBar({value}){return <div className="progress"><span style={{width:Math.max(0,Math.min(100,value))+'%'}}/></div>}
