@@ -9,6 +9,8 @@ const readingPlan = [
   {week:'Week 5 · Explain the writer',focus:'Notice word choices, mood and viewpoint.',task:'Find two descriptive words. Explain what picture or feeling each word creates.',talk:'How would the passage feel if the writer chose a different word?'},
   {week:'Week 6 · Compare texts',focus:'Compare ideas, facts and viewpoints.',task:'Read two short pieces about the same subject. Write one similarity and two differences.',talk:'Which text gives stronger evidence for its point, and why?'}
 ];
+const kentWritingPrompts = ['A mysterious package arrives at your door. Describe what happens next.','You discover a hidden garden that nobody else can see. What do you find there?','Write a story that begins: “The lights suddenly went out.”'];
+const suttonPassage = 'Mira reached the station just as the rain began. The platform was busy, but a small dog sat quietly beside an empty suitcase. Mira asked the ticket inspector for help. Together they found a name tag inside the suitcase and soon reunited it with its worried owner.';
 const reasoningTips = [
   {title:'1. Say the rule out loud',example:'4, 8, 12, 16 → add 4 each time → 20.',try:'Try: 7, 12, 17, 22, ___.',answer:'27. Add 5 each time.'},
   {title:'2. Check every feature',example:'For a shape pattern, check sides, shading, size and direction separately.',try:'A shape turns 90° clockwise each step: up, right, down, ___.',answer:'Left. Keep turning clockwise by a quarter-turn.'},
@@ -17,7 +19,7 @@ const reasoningTips = [
 
 export default function StudyStudio() {
  const [year,setYear]=useState('year4'),[exam,setExam]=useState('kent'),[subject,setSubject]=useState('Maths');
- const [showAnswers,setShowAnswers]=useState(false);
+ const [showAnswers,setShowAnswers]=useState(false),[writingPrompt,setWritingPrompt]=useState(0);
  const questions=useMemo(()=> (extendedQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject).slice(0,10),[year,exam,subject]);
  const subjects=exam==='kent'?['Maths','English','Verbal reasoning','Non-verbal reasoning']:['Maths','English'];
  return <section className="panel study-studio">
@@ -27,6 +29,7 @@ export default function StudyStudio() {
   <div className="reading-plan">{readingPlan.map(item=><details className="reading-week" key={item.week}><summary><b>{item.week}</b><span>{item.focus}</span></summary><p><b>At home:</b> {item.task}</p><p><b>Talk about it:</b> {item.talk}</p></details>)}</div>
   <h3>Reasoning workout</h3>
   <div className="reasoning-cards">{reasoningTips.map((tip,i)=><article className="reasoning-card" key={tip.title}><b>{tip.title}</b><p>{tip.example}</p><p><b>Try it:</b> {tip.try}</p><details><summary>Show explanation</summary><p>{tip.answer}</p></details></article>)}</div>
+  {exam==='kent'?<section className="exam-extension"><h3>✍️ Kent-style writing practice</h3><p>Practise planning and organising a short piece of writing. This is an optional learning activity, not a scored multiple-choice question.</p><label>Choose a prompt<select value={writingPrompt} onChange={e=>setWritingPrompt(Number(e.target.value))}>{kentWritingPrompts.map((p,i)=><option value={i} key={p}>Prompt {i+1}</option>)}</select></label><div className="writing-prompt"><b>{kentWritingPrompts[writingPrompt]}</b><p>Plan: opening · describe the setting · build an interesting event · finish clearly.</p><p>Write on paper for 20–30 minutes, then check paragraphs, punctuation, spelling and vocabulary.</p></div></section>:<section className="exam-extension"><h3>📚 Sutton-style reading and comprehension</h3><p>{suttonPassage}</p><ol><li>Where was Mira when the rain began?</li><li>What clue showed that the suitcase might have been lost?</li><li>How did Mira and the inspector help?</li></ol><p className="muted small">Answer in full sentences and point to evidence in the passage.</p></section>}
   <h3>Printable practice worksheet</h3>
   <p className="muted">Choose a subject and print ten original questions with a separate answer key. Work on paper, then mark together.</p>
   <div className="worksheet-controls">
