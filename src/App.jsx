@@ -51,7 +51,7 @@ function App() {
     let child = rows?.[0];
     if (!child) {
       const name = session.user.user_metadata?.learner_name || 'My learner';
-      const result = await supabase.from('learners').insert({parent_id:session.user.id,display_name:name,school_year:4,target_exam:['Kent','Sutton']}).select('id,display_name').single();
+      const result = await supabase.from('learners').insert({parent_id:session.user.id,display_name:name,school_year:4,target_exam:['Kent','Sutton']}).select('id,display_name,school_year,target_exam').single();
       if (result.error) throw result.error; child = result.data;
     }
     setLearner(child);
