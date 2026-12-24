@@ -30,7 +30,30 @@ const verbalFor=year=>Array.from({length:25},(_,i)=>{
  return makeQ(`${year}-verbal-${i+1}`,'Verbal reasoning','Letter sequences',`Which letter comes next: ${seq.join(', ')}, …?`,options,1,`Move forward ${step} letters each time. The next letter is ${answer}.`,`Write the alphabet with positions. Count forward ${step} places from ${seq[3]}.`);
 });
 const nonverbalFor=year=>Array.from({length:25},(_,i)=>{
- const step=1+(Math.floor(i/6)%3),sides=3+(i%6),answer=sides+4*step,options=[answer-step,answer,answer+step,answer+2*step].map(String);
- return makeQ(`${year}-nonverbal-${i+1}`,'Non-verbal reasoning','Shape sequences',`A shape sequence has ${sides}, ${sides+step}, ${sides+2*step} and ${sides+3*step} sides. What comes next?`,options,1,`The number of sides increases by ${step} each time, so the next value is ${answer}.`,`Find the difference between the numbers, then add the same amount again.`);
+ const kind=i%5,variant=Math.floor(i/5);
+ let question,options,correctIndex,explanation,example;
+ if(kind===0){
+  const shapes=['circle','triangle','square','pentagon','hexagon','star'],step=1+(variant%2),start=variant;
+  const seq=Array.from({length:4},(_,j)=>shapes[(start+j*step)%shapes.length]),answer=shapes[(start+4*step)%shapes.length];
+  question=`Which shape comes next: ${seq.join(', ')}, …?`;options=[shapes[(shapes.indexOf(answer)+1)%6],answer,shapes[(shapes.indexOf(answer)+2)%6],shapes[(shapes.indexOf(answer)+5)%6]];correctIndex=1;
+  explanation=`Move forward ${step} place(s) through the shape pattern. The next shape is ${answer}.`;example='Write the shapes in a repeating list and follow the same jump each time.';
+ } else if(kind===1){
+  const dirs=['up','right','down','left'],step=1+(variant%3),start=variant%4,seq=Array.from({length:4},(_,j)=>dirs[(start+j*step)%4]),answer=dirs[(start+4*step)%4];
+  question=`An arrow points ${seq.join(', then ')} in a sequence. Which way does it point next?`;options=[dirs[(dirs.indexOf(answer)+1)%4],answer,dirs[(dirs.indexOf(answer)+2)%4],dirs[(dirs.indexOf(answer)+3)%4]];correctIndex=1;
+  explanation=`The arrow turns ${step} quarter-turn(s) clockwise each time. It points ${answer} next.`;example='Draw an arrow and turn it by the same amount at every step.';
+ } else if(kind===2){
+  const patterns=[['dark','light'],['dark','dark','light'],['light','dark','dark'],['light','light','dark'],['dark','light','light']],pattern=patterns[variant],seq=Array.from({length:5},(_,j)=>pattern[j%pattern.length]),answer=pattern[5%pattern.length];
+  question=`A row of shapes is shaded ${seq.join(', ')}. What shading comes next?`;options=['dark','light','half-shaded','unshaded'];correctIndex=options.indexOf(answer);
+  explanation=`The shading repeats in a group of ${pattern.length}: ${pattern.join(', ')}. The next one is ${answer}.`;example='Mark the repeating group with a bracket, then start the pattern again.';
+ } else if(kind===3){
+  const start=1+variant,step=variant+1,seq=[start,start+step,start+2*step],answer=start+3*step;
+  question=`A pattern of dots shows ${seq.join(', ')} dots in successive boxes. How many dots are in the next box?`;options=[answer-step,answer,answer+step,answer+2*step].map(String);correctIndex=1;
+  explanation=`The number of dots increases by ${step} each time, so the next box has ${answer} dots.`;example='Count the difference between boxes and add that number again.';
+ } else {
+  const pairs=[['right','left'],['up','down'],['left','right'],['down','up'],['upper-left','upper-right']],pair=pairs[variant];
+  question=`A shape is reflected in a vertical mirror line. A feature on the ${pair[0]} moves to which side?`;options=[pair[0],pair[1],'top','bottom'];correctIndex=1;
+  explanation='A vertical mirror line reverses left and right but does not move a feature from top to bottom.';example='Hold a mirror beside a drawing and notice how left and right swap.';
+ }
+ return makeQ(`${year}-nonverbal-${i+1}`,'Non-verbal reasoning','Visual patterns and transformations',question,options,correctIndex,explanation,example);
 });
 export const extendedQuestionBank=Object.fromEntries(Object.keys(YEAR_LEVEL).map(year=>[year,[...mathsFor(year),...englishFor(year),...verbalFor(year),...nonverbalFor(year)]]));
