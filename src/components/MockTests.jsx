@@ -11,15 +11,17 @@ function buildPaper(year, exam, paperNumber) {
     section.topics.forEach(topic => {
       const badge = exam === 'kent' ? 'K' : 'S';
       if (!topic.badges.includes(badge)) return;
-      const first = YEAR_INDEX[year];
-      // Two non-overlapping papers per year level, using the four existing
-      // authored questions in each topic. Year 4 starts gently; later years
-      // move to the more demanding questions.
-      const indexes = year === 'year4'
-        ? (paperNumber === 1 ? [0, 1] : [2, 3])
-        : year === 'year5'
-          ? (paperNumber === 1 ? [1, 2] : [0, 3])
-          : (paperNumber === 1 ? [2, 3] : [0, 1]);
+      // Ten selectable practice sets are assembled from the app's original
+      // topic questions. Rotate through all available question-pairings so
+      // papers vary while keeping every relevant topic represented.
+      const pairings = [[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]];
+      const pair = pairings[(paperNumber - 1) % pairings.length];
+      const indexes = pair.map(index => {
+        if (year === 'year4') return index;
+        if (year === 'year5') return (index + 1) % 4;
+        return (index + 2) % 4;
+      });
+      if (Math.floor((paperNumber - 1) / pairings.length) % 2 === 1) indexes.reverse();
       indexes.forEach((questionIndex, position) => {
         const q = topic.questions[questionIndex];
         if (!q) return;
@@ -48,7 +50,7 @@ function MockSelection({ onStart, attempts }) {
   const latest = attempts[0];
   return <section className="panel mock-selection">
     <h2>📝 Mock tests</h2>
-    <p className="muted">Choose your current school year and exam. Each paper brings together questions from every relevant topic. You will see your score and explanations only after submitting the whole paper.</p>
+    <p className="muted">Choose your current school year and exam. Choose from 10 practice sets for each exam and school year. Questions cover the relevant topics; sets rotate through different combinations. You will see your score and explanations only after submitting the whole paper.</p>
     <h3>1. Current school year</h3>
     <div className="year-switch">{learningStages.map(stage=><button key={stage.id} className={year===stage.id?'active':''} onClick={()=>setYear(stage.id)}>{stage.label.split(' · ')[0]}<small>{stage.age}</small></button>)}</div>
     <h3>2. Choose your exam practice</h3>
@@ -56,7 +58,7 @@ function MockSelection({ onStart, attempts }) {
       <button className={exam==='kent'?'selected':''} onClick={()=>setExam('kent')}><b>Kent Test</b><span>Maths · English · Verbal reasoning · Non-verbal reasoning</span></button>
       <button className={exam==='sutton'?'selected':''} onClick={()=>setExam('sutton')}><b>Sutton SET</b><span>Maths · English</span></button>
     </div>
-    <h3>3. Choose a paper</h3><div className="mock-paper-choices">{[1,2].map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>{number===1?'Set A':'Set B'} · Different questions</small></button>)}</div>
+    <h3>3. Choose a paper</h3><div className="mock-paper-choices">{Array.from({length:10},(_,index)=>index+1).map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>Practice set {number}</small></button>)}</div>
     <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original questions written for this learning app, informed by publicly available familiarisation guidance. This is not an official Quest or Sutton examination paper. {exam==='kent'?"Kent's separate writing task and OMR answer sheet are not simulated in this multiple-choice paper.":''}</p>
       <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start mock paper</button>
     </div>
