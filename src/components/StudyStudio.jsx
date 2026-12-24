@@ -17,8 +17,8 @@ const reasoningTips = [
   {title:'3. Prove word links',example:'Puppy : dog = kitten : cat. Both pairs mean young animal : adult animal.',try:'Bird : nest = bee : ___.',answer:'Hive. Both pairs connect an animal with its home.'}
 ];
 
-export default function StudyStudio({ attempts = [] }) {
- const [year,setYear]=useState('year4'),[exam,setExam]=useState('kent'),[subject,setSubject]=useState('Maths');
+export default function StudyStudio({ attempts = [], learnerYear = 4 }) {
+ const [year,setYear]=useState(learnerYear>=6?'year6':learnerYear>=5?'year5':'year4'),[exam,setExam]=useState('kent'),[subject,setSubject]=useState('Maths');
  const [showAnswers,setShowAnswers]=useState(false),[writingPrompt,setWritingPrompt]=useState(0),[focusTopic,setFocusTopic]=useState('all');
  const pool=useMemo(()=> (examQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject),[year,exam,subject]);
  const topicChoices=[...new Set(pool.map(q=>q.topicTitle))];
