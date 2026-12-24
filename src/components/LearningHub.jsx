@@ -3,7 +3,7 @@ import YearPathway from './YearPathway.jsx';
 import TopicLibrary from './TopicLibrary.jsx';
 import StudyStudio from './StudyStudio.jsx';
 
-export default function LearningHub() {
+export default function LearningHub({ attempts = [] }) {
   const [view, setView] = useState('year');
   return <section className="learning-hub">
     <section className="panel"><h2>📚 Learning</h2><p className="muted">Follow your school-year pathway or explore any subject topic in more detail. Everything you learn is kept together here.</p>
@@ -13,6 +13,6 @@ export default function LearningHub() {
         <button role="tab" aria-selected={view==='studio'} className={view==='studio'?'active':''} onClick={()=>setView('studio')}>Reading &amp; reasoning</button>
       </div>
     </section>
-    {view==='year' ? <YearPathway/> : view==='topics' ? <TopicLibrary/> : <StudyStudio/>}
+    {view==='year' ? <YearPathway/> : view==='topics' ? <TopicLibrary/> : <StudyStudio attempts={attempts}/>}
   </section>;
 }
