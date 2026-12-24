@@ -22,12 +22,26 @@ function ParentCorner({ state, learner, user, cloudBusy, message, restore, onUpd
   const focus=rows.filter(x=>x.total>=10).slice(0,3);
   const topicFocus=topicRows.filter(x=>x.total>=5&&x.score<80).slice(0,5);
   const status=readiness===null?'Building a reliable picture':readiness>=80?'Strong practice performance':readiness>=65?'Developing well':readiness>=50?'Needs targeted practice':'Revisit key foundations';
-  const today=new Date(); const weekStart=new Date(today); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
-  const weekKey=weekStart.toISOString().slice(0,10); const weekAttempts=(state.attempts||[]).filter(x=>new Date(x.date)>=weekStart);
-  const weekMocks=mocks.filter(x=>new Date(x.date)>=weekStart); const manualChecks=state.weeklyMissionChecks?.[weekKey]||{};
-  const missions=[{id:'lessons',title:'Complete three short learning sessions',complete:weekAttempts.length>=3,progress:Math.min(weekAttempts.length,3)+' / 3 sessions'},{id:'mock',title:'Complete one mock paper',complete:weekMocks.length>=1,progress:weekMocks.length?'Completed':'Not yet completed'},{id:'reading',title:'Read for 15 minutes on three days',complete:!!manualChecks.reading,progress:manualChecks.reading?'Marked complete':'Tick when completed'},{id:'explain',title:'Explain one tricky answer to a parent',complete:!!manualChecks.explain,progress:manualChecks.explain?'Marked complete':'Tick when completed'}];
-  const missionPoints=missions.filter(x=>x.complete).length*10+weekAttempts.length*5+weekMocks.length*15;
-  const toggleMission=id=>onUpdateState?.({...state,weeklyMissionChecks:{...(state.weeklyMissionChecks||{}),[weekKey]:{...manualChecks,[id]:!manualChecks[id]}}});
+  const today=new Date();
+  const weekStart=new Date(today); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+  const localDateKey=date=>{const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const weekKey=localDateKey(weekStart);
+  const inThisWeek=x=>new Date(x.date)>=weekStart;
+  const weekAttempts=(state.attempts||[]).filter(inThisWeek);
+  const weekMocks=mocks.filter(inThisWeek);
+  const manualChecks=state.weeklyMissionChecks?.[weekKey]||{};
+  const readingDays=Array.isArray(manualChecks.readingDays)?manualChecks.readingDays:[];
+  const practiceDays=[...new Set([...weekAttempts,...weekMocks].map(x=>localDateKey(x.date)))];
+  const missions=[
+    {id:'sessions',title:'Practise on three different days',complete:practiceDays.length>=3,progress:Math.min(practiceDays.length,3)+' / 3 days'},
+    {id:'mock',title:'Complete one 20-question practice paper',complete:weekMocks.length>=1,progress:weekMocks.length?'Completed':'Not yet completed'},
+    {id:'reading',title:'Read for 15 minutes on three days',complete:readingDays.length>=3,progress:readingDays.length+' / 3 days'},
+    {id:'explain',title:'Explain one tricky answer to a parent',complete:!!manualChecks.explain,progress:manualChecks.explain?'Completed':'Not yet completed'}
+  ];
+  const missionPoints=missions.filter(x=>x.complete).length*10+Math.min(practiceDays.length,5)*5+Math.min(weekMocks.length,2)*10;
+  const updateMission=patch=>onUpdateState?.({...state,weeklyMissionChecks:{...(state.weeklyMissionChecks||{}),[weekKey]:{...manualChecks,...patch}}});
+  const toggleReadingDay=day=>updateMission({readingDays:readingDays.includes(day)?readingDays.filter(x=>x!==day):[...readingDays,day]});
+  const toggleExplain=()=>updateMission({explain:!manualChecks.explain});
   return <section className="parent-corner">
     <section className="panel"><h2>👨‍👩‍👦 Parent corner</h2><p className="muted">A learning indicator for Kent Test or Sutton SET preparation, not a prediction or guarantee of an exam outcome.</p>
       <div className="readiness-panel"><span className="muted small">Exam readiness score</span><strong className="readiness-score">{readiness===null?'—':readiness+'%'}</strong><b>{status}</b><p className="muted small">Evidence level: {confidence}. This score tracks learning habits and recent practice only; it is not a pass probability.</p><div className="readiness-meter"><span style={{width:(readiness||0)+'%'}}/></div><p className="muted small">{recent.length?'Weighted indicator: 60% accuracy, 20% consistency, 10% completion and 10% practice pacing where timing is available. The pacing guide is an app benchmark, not an official exam time. Evidence: '+confidence+'.':'Complete mock papers to build a readiness picture; the score becomes more useful after five papers.'}</p>
