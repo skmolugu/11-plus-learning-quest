@@ -36,8 +36,8 @@ export default function StudyStudio({ attempts = [] }) {
   <h3>Printable practice worksheet</h3>
   <p className="muted">Choose a subject and topic to print up to ten original questions with a separate answer key. Topics marked ★ are currently weaker in recent mock results, where enough attempts are available.</p>
   <div className="worksheet-controls">
-   <label>School year<select value={year} onChange={e=>setYear(e.target.value)}><option value="year4">Year 4</option><option value="year5">Year 5</option><option value="year6">Year 6</option></select></label>
-   <label>Exam practice<select value={exam} onChange={e=>{setExam(e.target.value);setSubject('Maths');}}><option value="kent">Kent</option><option value="sutton">Sutton</option></select></label>
+   <label>School year<select value={year} onChange={e=>{setYear(e.target.value);setFocusTopic('all');}}><option value="year4">Year 4</option><option value="year5">Year 5</option><option value="year6">Year 6</option></select></label>
+   <label>Exam practice<select value={exam} onChange={e=>{setExam(e.target.value);setSubject('Maths');setFocusTopic('all');}}><option value="kent">Kent</option><option value="sutton">Sutton</option></select></label>
    <label>Subject<select value={subject} onChange={e=>{setSubject(e.target.value);setFocusTopic('all');}}>{subjects.map(s=><option key={s}>{s}</option>)}</select></label>
    <label>Topic focus<select value={focusTopic} onChange={e=>setFocusTopic(e.target.value)}><option value="all">All topics</option>{topicChoices.map(t=><option key={t} value={t}>{weakTopics.includes(t)?'★ Needs practice · ':''}{t}</option>)}</select></label>
   </div>
