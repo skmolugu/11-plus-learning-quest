@@ -32,7 +32,7 @@ function buildPaper(year, exam, paperNumber) {
     return {...q,options:optionOrder.map(x=>x.option),correctIndex,correctIndices,id:q.id+'-paper'+paperNumber+'-q'+index,simpleExample:q.simpleExample||q.explanation};
   });
 }
-function MockSelection({ onStart, attempts, learnerYear }) {
+function MockSelection({ onStart, onResume, attempts, learnerYear, savedDraft }) {
   const [year, setYear] = useState(learnerYear>=6?'year6':learnerYear>=5?'year5':'year4');
   const [exam, setExam] = useState('kent');
   const [paperNumber, setPaperNumber] = useState(1);
@@ -52,7 +52,8 @@ function MockSelection({ onStart, attempts, learnerYear }) {
     <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Twenty original questions balanced across {exam==='kent'?'four subject areas':'Maths and English'}. Sutton English includes two select-two questions. Each paper number has a separate question set. This is a practice set, not an official examination paper.</p>
       <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start 20-question practice set</button>
     </div>
-    {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
+    {savedDraft&&<div className="mock-latest"><b>In-progress practice set</b><p>{EXAM_LABELS[savedDraft.exam]} · {savedDraft.year.replace('year','Year ')} · Paper {savedDraft.paperNumber}</p><button className="primary" onClick={()=>onResume(savedDraft)}>Resume saved practice set</button></div>}
+    {latest&&<div className="mock-latest"><b>Latest practice result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
   </section>;
 }
 
@@ -102,12 +103,12 @@ function MockPaper({ paper, onSubmit, onCancel, storageKey }) {
     });
   };
   return <section className="panel mock-paper">
-    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
+    <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2></div><button onClick={onCancel}>Save and exit</button></div>
     <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining · Time {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+((q.type==='select-two'?(answers[q.id]||[]).length===2:answers[q.id]!==undefined)?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
-    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3>{question.type==='select-two'&&<p className="muted small">Select TWO answers. Selected: {(answers[question.id]||[]).length}/2. You can change your choices before submitting.</p>}<div className="answers">{question.options.map((option,index)=>{const selected=question.type==='select-two'?(answers[question.id]||[]).includes(index):answers[question.id]===index;return <button key={index} className={selected?'chosen':''} aria-pressed={selected} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>;})}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper. No marks are deducted for an incorrect answer.</p></article>
+    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3>{question.type==='select-two'&&<p className="muted small">Select TWO answers. Selected: {(answers[question.id]||[]).length}/2. You can change your choices before submitting.</p>}<div className="answers">{question.options.map((option,index)=>{const selected=question.type==='select-two'?(answers[question.id]||[]).includes(index):answers[question.id]===index;return <button key={index} className={selected?'chosen':''} aria-pressed={selected} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>;})}</div><p className="muted small mock-no-feedback">Your answers are saved on this device as you go. If you leave or refresh, reopen Practice to continue. Correct answers stay hidden until submission; no marks are deducted for incorrect answers.</p></article>
     <div className="mock-paper-actions"><button onClick={()=>setCurrent(value=>Math.max(0,value-1))} disabled={current===0}>← Previous</button>{current<paper.questions.length-1&&<button className="primary" onClick={()=>setCurrent(value=>Math.min(paper.questions.length-1,value+1))}>Next question →</button>}<button className="primary mock-submit" onClick={submit}>Submit answers</button></div>
-    <button className="mock-exit-link" onClick={onCancel}>Save nothing and exit paper</button>
+    <button className="mock-exit-link" onClick={onCancel}>Save and exit practice</button>
   </section>;
 }
 
@@ -136,11 +137,13 @@ export default function MockTests({ attempts = [], onSave, learnerYear = 4, lear
   const [paper, setPaper] = useState(()=>{try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');return saved?.year&&saved?.exam&&saved?.paperNumber?{...saved,questions:buildPaper(saved.year,saved.exam,saved.paperNumber)}:null;}catch{return null;}});
   const [result, setResult] = useState(null);
   const [reviewSaved, setReviewSaved] = useState(null);
-  const startPaper = selection => { try{localStorage.setItem(storageKey,JSON.stringify({...selection,startedAt:Date.now(),answers:{},current:0}));}catch{} setPaper(selection); setResult(null); setReviewSaved(null); };
-  const cancelPaper = () => { try{localStorage.removeItem(storageKey);}catch{} setPaper(null); };
-  const completePaper = record => { try{localStorage.removeItem(storageKey);}catch{} onSave(record); setResult(record); setPaper(null); };
+  const [savedDraft,setSavedDraft]=useState(null);
+  const startPaper = selection => { try{localStorage.setItem(storageKey,JSON.stringify({...selection,startedAt:Date.now(),answers:{},current:0}));}catch{} setSavedDraft(null);setPaper(selection); setResult(null); setReviewSaved(null); };
+  const resumePaper = selection => {setSavedDraft(null);setPaper(selection);};
+  const cancelPaper = () => {setSavedDraft(paper);setPaper(null);};
+  const completePaper = record => { try{localStorage.removeItem(storageKey);}catch{} setSavedDraft(null);onSave(record); setResult(record); setPaper(null); };
   if (result) return <MockResults result={result} onBack={()=>setResult(null)}/>;
   if (reviewSaved) return <MockResults result={reviewSaved} onBack={()=>setReviewSaved(null)}/>;
   if (paper) return <MockPaper paper={paper} onSubmit={completePaper} onCancel={cancelPaper} storageKey={storageKey}/>;
-  return <><MockSelection onStart={startPaper} attempts={attempts} learnerYear={learnerYear}/>{attempts.length>0&&<section className="panel"><h3>Previous practice papers</h3>{[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
+  return <><MockSelection onStart={startPaper} onResume={resumePaper} savedDraft={savedDraft} attempts={attempts} learnerYear={learnerYear}/>{attempts.length>0&&<section className="panel"><h3>Previous practice papers</h3>{[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(item=><div className="topic-row split" key={item.id}><div><b>{item.examLabel} · {item.yearLabel} · Paper {item.paperNumber}</b><small className="muted"> {new Date(item.date).toLocaleDateString()}</small></div><div><b>{item.score}/{item.total} ({Math.round(item.score/item.total*100)}%)</b><button onClick={()=>setReviewSaved(item)}>Review answers</button></div></div>)}</section>}</>;
 }
