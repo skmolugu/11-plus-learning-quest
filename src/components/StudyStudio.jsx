@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { extendedQuestionBank } from '../data/extendedQuestions.js';
+import { examQuestionBank } from '../data/examQuestionBank.js';
 
 const readingPlan = [
   {week:'Week 1 · Read for facts',focus:'Find information stated directly.',task:'Read one page. Write down three facts and point to the sentence that proves each one.',talk:'Which words helped you find the answer?'},
@@ -20,7 +20,7 @@ const reasoningTips = [
 export default function StudyStudio({ attempts = [] }) {
  const [year,setYear]=useState('year4'),[exam,setExam]=useState('kent'),[subject,setSubject]=useState('Maths');
  const [showAnswers,setShowAnswers]=useState(false),[writingPrompt,setWritingPrompt]=useState(0),[focusTopic,setFocusTopic]=useState('all');
- const pool=useMemo(()=> (extendedQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject),[year,exam,subject]);
+ const pool=useMemo(()=> (examQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject),[year,exam,subject]);
  const topicChoices=[...new Set(pool.map(q=>q.topicTitle))];
  const weakTopics=useMemo(()=>{const stats={};attempts.slice(0,5).forEach(p=>(p.items||[]).forEach(x=>{if(!x.topicTitle||!x.subject)return;const k=x.topicTitle;stats[k]||={correct:0,total:0};stats[k].total++;if(x.correct)stats[k].correct++;}));return Object.entries(stats).filter(([,v])=>v.total>=2&&v.correct/v.total<.8).map(([name])=>name);},[attempts]);
  const questions=useMemo(()=>{const selected=focusTopic==='all'?pool:pool.filter(q=>q.topicTitle===focusTopic);return selected.slice(0,10);},[pool,focusTopic]);
