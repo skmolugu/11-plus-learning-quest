@@ -11,18 +11,25 @@ function stableHash(value) {
 }
 function buildPaper(year, exam, paperNumber) {
   const pool=examQuestionBank[year]||[];
-  const mix=exam==='kent'
-    ? {'Maths':5,'English':5,'Verbal reasoning':5,'Non-verbal reasoning':5}
-    : {'Maths':10,'English':10};
   const selected=[];
-  Object.entries(mix).forEach(([subject,count])=>{
-    const ordered=pool.filter(q=>q.subject===subject).sort((a,b)=>stableHash(a.id+'-'+year+'-'+exam)-stableHash(b.id+'-'+year+'-'+exam)||a.id.localeCompare(b.id));
-    selected.push(...ordered.slice((paperNumber-1)*count,paperNumber*count));
-  });
+  const orderedFor=(subject,filter=()=>true)=>(pool.filter(q=>q.subject===subject&&filter(q)).sort((a,b)=>stableHash(a.id+'-'+year+'-'+exam)-stableHash(b.id+'-'+year+'-'+exam)||a.id.localeCompare(b.id)));
+  if(exam==='kent'){
+    Object.entries({'Maths':5,'English':5,'Verbal reasoning':5,'Non-verbal reasoning':5}).forEach(([subject,count])=>{
+      selected.push(...orderedFor(subject,q=>q.type!=='select-two').slice((paperNumber-1)*count,paperNumber*count));
+    });
+  } else {
+    selected.push(...orderedFor('Maths').slice((paperNumber-1)*10,paperNumber*10));
+    const english=orderedFor('English');
+    const multi=english.filter(q=>q.type==='select-two');
+    const single=english.filter(q=>q.type!=='select-two');
+    selected.push(...single.slice((paperNumber-1)*8,paperNumber*8));
+    selected.push(...multi.slice((paperNumber-1)*2,paperNumber*2));
+  }
   return selected.map((q,index)=>{
     const optionOrder=q.options.map((option,optionIndex)=>({option,optionIndex,rank:stableHash(q.id+'-'+paperNumber+'-'+optionIndex)})).sort((a,b)=>a.rank-b.rank);
-    const correctIndex=optionOrder.findIndex(x=>x.optionIndex===q.correctIndex);
-    return {...q,options:optionOrder.map(x=>x.option),correctIndex,id:q.id+'-paper'+paperNumber+'-q'+index,simpleExample:q.simpleExample||q.explanation};
+    const correctIndex=q.type==='select-two'?undefined:optionOrder.findIndex(x=>x.optionIndex===q.correctIndex);
+    const correctIndices=q.type==='select-two'?q.correctIndices.map(original=>optionOrder.findIndex(x=>x.optionIndex===original)):undefined;
+    return {...q,options:optionOrder.map(x=>x.option),correctIndex,correctIndices,id:q.id+'-paper'+paperNumber+'-q'+index,simpleExample:q.simpleExample||q.explanation};
   });
 }
 function MockSelection({ onStart, attempts }) {
@@ -58,7 +65,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
   const question = paper.questions[current];
   const answered = Object.keys(answers).length;
   const unanswered = paper.questions.length - answered;
-  const choose = optionIndex => setAnswers(previous => ({ ...previous, [question.id]: optionIndex }));
+  const choose = optionIndex => setAnswers(previous => {if(question.type!=='select-two')return {...previous,[question.id]:optionIndex};const current=previous[question.id]||[];return {...previous,[question.id]:current.includes(optionIndex)?current.filter(x=>x!==optionIndex):current.length<2?[...current,optionIndex]:current};});
   const submit = () => {
     const message = unanswered
       ? 'You have ' + unanswered + ' unanswered question(s). Submit anyway? You cannot change answers afterwards.'
@@ -69,9 +76,9 @@ function MockPaper({ paper, onSubmit, onCancel }) {
       subject: q.subject,
       topicTitle: q.topicTitle,
       question: q.question,
-      selected: answers[q.id] === undefined ? null : q.options[answers[q.id]],
-      correctAnswer: q.options[q.correctIndex],
-      correct: answers[q.id] === q.correctIndex,
+      selected: answers[q.id] === undefined ? null : Array.isArray(answers[q.id]) ? answers[q.id].map(i=>q.options[i]).join(', ') : q.options[answers[q.id]],
+      correctAnswer: q.type==='select-two' ? q.correctIndices.map(i=>q.options[i]).join(', ') : q.options[q.correctIndex],
+      correct: q.type==='select-two' ? JSON.stringify([...(answers[q.id]||[])].sort())===JSON.stringify([...q.correctIndices].sort()) : answers[q.id] === q.correctIndex,
       explanation: q.explanation,
       simpleExample: q.simpleExample,
       passage: q.passage,
