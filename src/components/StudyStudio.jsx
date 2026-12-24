@@ -9,6 +9,7 @@ const readingPlan = [
   {week:'Week 5 · Explain the writer',focus:'Notice word choices, mood and viewpoint.',task:'Find two descriptive words. Explain what picture or feeling each word creates.',talk:'How would the passage feel if the writer chose a different word?'},
   {week:'Week 6 · Compare texts',focus:'Compare ideas, facts and viewpoints.',task:'Read two short pieces about the same subject. Write one similarity and two differences.',talk:'Which text gives stronger evidence for its point, and why?'}
 ];
+const stableHash = value => {let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}return hash>>>0;};
 const kentWritingPrompts = ['A mysterious package arrives at your door. Describe what happens next.','You discover a hidden garden that nobody else can see. What do you find there?','Write a story that begins: “The lights suddenly went out.”'];
 const suttonPassage = 'TEXT A — THE COMMUNITY GARDEN\nThe community garden opens at eight each morning. Volunteers grow vegetables in raised beds and use compost made from food scraps. A small shelter gives visitors somewhere quiet to sit. On Saturdays, families can help water the plants.\n\nTEXT B — THE RIVERSIDE TRAIL\nThe riverside trail opens at seven each morning. Walkers and cyclists share the wide path. Small signs help visitors identify birds near the water. There are benches along the route, and a volunteer group collects litter every Sunday.';
 const reasoningTips = [
@@ -23,7 +24,7 @@ export default function StudyStudio({ attempts = [], learnerYear = 4 }) {
  const pool=useMemo(()=> (examQuestionBank[year]||[]).filter(q=>(exam==='kent'||['Maths','English'].includes(q.subject))&&q.subject===subject),[year,exam,subject]);
  const topicChoices=[...new Set(pool.map(q=>q.topicTitle))];
  const weakTopics=useMemo(()=>{const stats={};[...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5).forEach(p=>(p.items||[]).forEach(x=>{if(!x.topicTitle||!x.subject)return;const k=x.topicTitle;stats[k]||={correct:0,total:0};stats[k].total++;if(x.correct)stats[k].correct++;}));return Object.entries(stats).filter(([,v])=>v.total>=2&&v.correct/v.total<.8).map(([name])=>name);},[attempts]);
- const questions=useMemo(()=>{const selected=focusTopic==='all'?pool:pool.filter(q=>q.topicTitle===focusTopic);return selected.slice(0,10);},[pool,focusTopic]);
+ const questions=useMemo(()=>{const selected=focusTopic==='all'?pool:pool.filter(q=>q.topicTitle===focusTopic);return selected.slice(0,10).map(q=>{const order=q.options.map((option,optionIndex)=>({option,optionIndex,rank:stableHash(q.id+'-worksheet-'+optionIndex)})).sort((a,b)=>a.rank-b.rank);return {...q,options:order.map(x=>x.option),correctIndex:q.type==='select-two'?undefined:order.findIndex(x=>x.optionIndex===q.correctIndex),correctIndices:q.type==='select-two'?q.correctIndices.map(i=>order.findIndex(x=>x.optionIndex===i)):undefined};});},[pool,focusTopic]);
  const subjects=exam==='kent'?['Maths','English','Verbal reasoning','Non-verbal reasoning']:['Maths','English'];
  return <section className="panel study-studio">
   <h2>📖 Reading and reasoning studio</h2>
