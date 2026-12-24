@@ -5,42 +5,28 @@ const YEAR_INDEX = { year4: 0, year5: 1, year6: 2 };
 const EXAM_LABELS = { kent: 'Kent Test practice', sutton: 'Sutton SET practice' };
 
 function buildPaper(year, exam, paperNumber) {
-  const questions = [];
+  const pool = [];
   topicLibrary.forEach(section => {
     if (exam === 'sutton' && !['maths', 'english'].includes(section.id)) return;
+    const badge = exam === 'kent' ? 'K' : 'S';
     section.topics.forEach(topic => {
-      const badge = exam === 'kent' ? 'K' : 'S';
       if (!topic.badges.includes(badge)) return;
-      // Ten selectable practice sets are assembled from the app's original
-      // topic questions. Rotate through all available question-pairings so
-      // papers vary while keeping every relevant topic represented.
-      const pairings = [[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]];
-      const pair = pairings[(paperNumber - 1) % pairings.length];
-      const indexes = pair.map(index => {
-        if (year === 'year4') return index;
-        if (year === 'year5') return (index + 1) % 4;
-        return (index + 2) % 4;
-      });
-      if (Math.floor((paperNumber - 1) / pairings.length) % 2 === 1) indexes.reverse();
-      indexes.forEach((questionIndex, position) => {
-        const q = topic.questions[questionIndex];
-        if (!q) return;
-        questions.push({
-          id: topic.id + '-p' + paperNumber + '-' + questionIndex,
-          subject: section.label,
-          topicId: topic.id,
-          topicTitle: topic.title,
-          question: q[0],
-          options: q[1],
-          correctIndex: q[2],
-          explanation: q[3],
-          simpleExample: topic.examples?.[position] || topic.examples?.[0] || topic.learn,
-        });
-      });
+      topic.questions.forEach((q, questionIndex) => pool.push({
+        id: topic.id + '-p' + paperNumber + '-' + questionIndex,
+        subject: section.label, topicId: topic.id, topicTitle: topic.title,
+        question: q[0], options: q[1], correctIndex: q[2], explanation: q[3],
+        simpleExample: topic.examples?.[questionIndex % (topic.examples.length || 1)] || topic.learn,
+      }));
     });
   });
-  return questions;
+  if (!pool.length) return [];
+  const count = Math.min(10, pool.length);
+  const start = ((paperNumber - 1) * 7 + YEAR_INDEX[year] * 3) % pool.length;
+  let stride = 7;
+  while (pool.length > 1 && gcd(stride, pool.length) !== 1) stride += 1;
+  return Array.from({length:count},(_,i)=>({...pool[(start+i*stride)%pool.length],id:pool[(start+i*stride)%pool.length].id+'-q'+i}));
 }
+function gcd(a,b) { while(b) [a,b]=[b,a%b]; return a; }
 
 function MockSelection({ onStart, attempts }) {
   const [year, setYear] = useState('year4');
@@ -50,7 +36,7 @@ function MockSelection({ onStart, attempts }) {
   const latest = attempts[0];
   return <section className="panel mock-selection">
     <h2>📝 Mock tests</h2>
-    <p className="muted">Choose your current school year and exam. Choose from 10 practice sets for each exam and school year. Questions cover the relevant topics; sets rotate through different combinations. You will see your score and explanations only after submitting the whole paper.</p>
+    <p className="muted">Choose your current school year and exam. Each paper contains 10 distinct questions. Question selection changes between papers; answers appear only after final submission. You will see your score and explanations only after submitting the whole paper.</p>
     <h3>1. Current school year</h3>
     <div className="year-switch">{learningStages.map(stage=><button key={stage.id} className={year===stage.id?'active':''} onClick={()=>setYear(stage.id)}>{stage.label.split(' · ')[0]}<small>{stage.age}</small></button>)}</div>
     <h3>2. Choose your exam practice</h3>
@@ -59,7 +45,7 @@ function MockSelection({ onStart, attempts }) {
       <button className={exam==='sutton'?'selected':''} onClick={()=>setExam('sutton')}><b>Sutton SET</b><span>Maths · English</span></button>
     </div>
     <h3>3. Choose a paper</h3><div className="mock-paper-choices">{Array.from({length:10},(_,index)=>index+1).map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>Practice set {number}</small></button>)}</div>
-    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Original questions written for this learning app, informed by publicly available familiarisation guidance. This is not an official Quest or Sutton examination paper. {exam==='kent'?"Kent's separate writing task and OMR answer sheet are not simulated in this multiple-choice paper.":''}</p>
+    <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Ten distinct questions selected from the app’s original question bank. These are practice papers, not official examination papers. {exam==='kent'?"Kent's separate writing task and OMR answer sheet are not simulated in this multiple-choice paper.":''}</p>
       <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start mock paper</button>
     </div>
     {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
