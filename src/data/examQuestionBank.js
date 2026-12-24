@@ -1,9 +1,10 @@
 const LEVEL = { year4: 1, year5: 2, year6: 3 };
-const make = (id, subject, topicTitle, question, answer, distractors, explanation, simpleExample, extra={}) => ({
-  id, subject, topicId: topicTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), topicTitle,
-  question, options: [String(answer), ...distractors.map(String)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,5),
-  correctIndex: 0, explanation, simpleExample, ...extra
-});
+const make = (id, subject, topicTitle, question, answer, distractors, explanation, simpleExample, extra={}) => {
+  const options=[String(answer),...distractors.map(String)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,5);
+  const fallbacks=['None of these options','All of these options'];
+  while(options.length<5)options.push(fallbacks.find(value=>!options.includes(value)));
+  return {id,subject,topicId:topicTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),topicTitle,question,options,correctIndex:0,explanation,simpleExample,...extra};
+};
 const makeMulti = (id, question, options, correctIndices, explanation, passage) => ({
   id, subject:'English', topicId:'text-comparison', topicTitle:'Reading and comparing texts',
   question, options, correctIndices, type:'select-two', explanation,
@@ -78,7 +79,7 @@ const english=year=>{
   ['Which TWO details describe the community garden?',['It opens at eight.','It opens at seven.','Volunteers grow vegetables.','Cyclists share the path.','Signs identify birds.'],[0,2],'Text A says it opens at eight and volunteers grow vegetables.'],
   ['Which TWO details describe the riverside trail?',['Families water plants on Saturdays.','It opens at seven.','A shelter gives visitors a quiet place.','Walkers and cyclists share the path.','Vegetables grow in raised beds.'],[1,3],'Text B says it opens at seven and walkers and cyclists share the path.'],
   ['Which TWO activities are carried out by volunteers?',['Growing vegetables in the garden.','Identifying birds with signs.','Collecting litter by the river.','Building the riverside path.','Opening the garden shelter.'],[0,2],'The garden volunteers grow vegetables and the riverside group collects litter.'],
-  ['Which TWO features are available to people visiting both places?',['A place to sit.','A place to buy food.','A route or area to walk around.','A playground.','A swimming pool.'],[0,2],'Both descriptions mention places to sit and an outdoor place to visit and walk around.'],
+  ['Which TWO statements are true of both places?',['Both open in the morning.','Both have a volunteer activity.','Both have a swimming pool.','Both grow vegetables.','Both have cycle tracks.'],[0,1],'Both places open in the morning and both descriptions mention volunteers.'],
   ['Which TWO statements are correct about opening times?',['The garden opens later than the trail.','The trail opens later than the garden.','The garden opens at eight.','Both open at seven.','The trail opens at eight.'],[0,2],'The trail opens at seven and the garden at eight.'],
   ['Which TWO details are specific to the riverside setting?',['Raised beds.','Birds near the water.','A river path.','Food-scrap compost.','Vegetable growing.'],[1,2],'Birds near the water and the riverside path are specific to Text B.'],
   ['Which TWO details are specific to the garden?',['Cyclists share the path.','Compost is made from food scraps.','Raised beds grow vegetables.','A volunteer group collects litter on Sundays.','Signs identify birds.'],[1,2],'Text A describes compost and raised beds for vegetables.'],
