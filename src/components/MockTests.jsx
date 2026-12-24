@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { learningStages } from '../data.js';
 import { examQuestionBank } from '../data/examQuestionBank.js';
 
-const YEAR_INDEX = { year4: 0, year5: 1, year6: 2 };
 const EXAM_LABELS = { kent: 'Kent Test practice', sutton: 'Sutton SET practice' };
 
 function stableHash(value) {
@@ -31,7 +30,7 @@ function MockSelection({ onStart, attempts }) {
   const [exam, setExam] = useState('kent');
   const [paperNumber, setPaperNumber] = useState(1);
   const paper = useMemo(() => buildPaper(year, exam, paperNumber), [year, exam, paperNumber]);
-  const latest = attempts[0];
+  const latest = [...attempts].sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
   return <section className="panel mock-selection">
     <h2>📝 Practice papers</h2>
     <p className="muted">Choose your current school year and exam. Choose a 20-question practice paper for your school year. Questions are drawn from a broader original bank, balanced across the selected exam’s subjects, with answer positions mixed. These are focused practice sets, not full-length official exam simulations.</p>
@@ -44,7 +43,7 @@ function MockSelection({ onStart, attempts }) {
     </div>
     <div className="exam-format-guide">{exam==='kent'?<><b>Kent Test format guide</b><p>Official structure: English and Maths (about 1 hour total), a separate reasoning paper (about 1 hour, verbal and non-verbal reasoning), plus a 40-minute writing exercise including planning. The writing task is not marked as part of the test score.</p><p className="muted small">This app paper is a 20-question practice set, not a timed reproduction of the full Kent papers.</p></>:<><b>Sutton SET format guide</b><p>Stage 1 uses multiple-choice Maths and English papers. English practice should include spelling, reading comprehension and comparing texts; some question types ask for more than one answer.</p><p className="muted small">This app paper is a 20-question practice set, not a full 40–50 minute SET paper or a complete multi-select simulation.</p></>}</div><h3>3. Choose a paper</h3><div className="mock-paper-choices">{Array.from({length:10},(_,index)=>index+1).map(number=><button key={number} className={paperNumber===number?'selected':''} onClick={()=>setPaperNumber(number)}><b>Paper {number}</b><small>20 questions · Set {number}</small></button>)}</div>
     <div className="mock-paper-summary"><b>{EXAM_LABELS[exam]} · {learningStages.find(s=>s.id===year)?.label.split(' · ')[0]} · Paper {paperNumber}</b><div className="stats-grid"><div className="stat-card"><span>Questions</span><strong>{paper.length}</strong></div><div className="stat-card"><span>Topics covered</span><strong>{new Set(paper.map(q=>q.topicId)).size}</strong></div><div className="stat-card"><span>Subjects</span><strong>{new Set(paper.map(q=>q.subject)).size}</strong></div></div><p className="muted small">Twenty original questions balanced across {exam==='kent'?'four subject areas':'Maths and English'}. Each paper number has a separate question set. This is a practice set, not an official examination paper.</p>
-      <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start mock paper</button>
+      <button className="primary wide" onClick={()=>onStart({year,exam,paperNumber,questions:paper})}>Start 20-question practice set</button>
     </div>
     {latest&&<div className="mock-latest"><b>Latest mock result</b><p>{latest.examLabel} · {latest.yearLabel} · Paper {latest.paperNumber} — {latest.score}/{latest.total} ({Math.round(latest.score/latest.total*100)}%)</p><small className="muted">{new Date(latest.date).toLocaleString()}</small></div>}
   </section>;
@@ -75,6 +74,7 @@ function MockPaper({ paper, onSubmit, onCancel }) {
       correct: answers[q.id] === q.correctIndex,
       explanation: q.explanation,
       simpleExample: q.simpleExample,
+      passage: q.passage,
     }));
     const score = items.filter(item => item.correct).length;
     onSubmit({
@@ -96,8 +96,8 @@ function MockPaper({ paper, onSubmit, onCancel }) {
     <div className="mock-paper-header"><div><span className="pill">{EXAM_LABELS[paper.exam]} · {paper.year.replace('year','Year ')} · Paper {paper.paperNumber}</span><h2>20-question practice paper</h2></div><button onClick={onCancel}>Exit paper</button></div>
     <div className="mock-progress"><div className="split"><b>Question {current+1} of {paper.questions.length}</b><span>{answered} answered · {unanswered} remaining · Time {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></div><div className="progress"><span style={{width:(answered/paper.questions.length*100)+'%'}}/></div></div>
     <div className="mock-question-nav" aria-label="Question navigation">{paper.questions.map((q,index)=><button key={q.id} aria-label={'Go to question '+(index+1)} className={(index===current?'current ':'')+(answers[q.id]!==undefined?'answered':'')} onClick={()=>setCurrent(index)}>{index+1}</button>)}</div>
-    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div><h3>{current+1}. {question.question}</h3><div className="answers">{question.options.map((option,index)=><button key={index} className={answers[question.id]===index?'chosen':''} aria-pressed={answers[question.id]===index} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>)}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper.</p></article>
-    <div className="mock-paper-actions"><button onClick={()=>setCurrent(value=>Math.max(0,value-1))} disabled={current===0}>← Previous</button>{current<paper.questions.length-1&&<button className="primary" onClick={()=>setCurrent(value=>Math.min(paper.questions.length-1,value+1))}>Next question →</button>}<button className="primary mock-submit" onClick={submit}>Final submit</button></div>
+    <article className="mock-question-card"><div className="mock-question-meta"><span>{question.subject}</span><span>{question.topicTitle}</span></div>{question.passage&&<blockquote className="question-passage">{question.passage}</blockquote>}<h3>{current+1}. {question.question}</h3><div className="answers">{question.options.map((option,index)=><button key={index} className={answers[question.id]===index?'chosen':''} aria-pressed={answers[question.id]===index} onClick={()=>choose(index)}>{String.fromCharCode(65+index)}. {option}</button>)}</div><p className="muted small mock-no-feedback">Your answer is saved as you go. Correct answers and explanations are hidden until you submit the complete paper.</p></article>
+    <div className="mock-paper-actions"><button onClick={()=>setCurrent(value=>Math.max(0,value-1))} disabled={current===0}>← Previous</button>{current<paper.questions.length-1&&<button className="primary" onClick={()=>setCurrent(value=>Math.min(paper.questions.length-1,value+1))}>Next question →</button>}<button className="primary mock-submit" onClick={submit}>Submit answers</button></div>
     <button className="mock-exit-link" onClick={onCancel}>Save nothing and exit paper</button>
   </section>;
 }
@@ -107,18 +107,18 @@ function MockResults({ result, onBack }) {
   const percentage = Math.round(result.score / result.total * 100);
   const wrong = result.items.filter(item => !item.correct);
   return <section className="panel mock-results">
-    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your mock test results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · Paper {result.paperNumber} · {new Date(result.date).toLocaleString()}{result.durationSeconds?` · Time taken ${Math.floor(result.durationSeconds/60)}m ${result.durationSeconds%60}s`:''}</p></div>
+    <div className="mock-result-heading"><span className="pill">Paper submitted</span><h2>Your practice results</h2><p className="muted">{result.examLabel} · {result.yearLabel} · Paper {result.paperNumber} · {new Date(result.date).toLocaleString()}{result.durationSeconds?` · Time taken ${Math.floor(result.durationSeconds/60)}m ${result.durationSeconds%60}s`:''}</p></div>
     <div className="mock-score-panel"><strong>{result.score}/{result.total}</strong><span>{percentage}%</span><p>{percentage>=80?'Great work! Keep practising carefully.':percentage>=60?'Good effort. Review the explanations and try again.':'Every mistake is a chance to learn. Work through the examples below.'}</p></div>
     <div className="stats-grid"><div className="stat-card"><span>Correct</span><strong>{result.score}</strong></div><div className="stat-card"><span>To review</span><strong>{wrong.length}</strong></div><div className="stat-card"><span>Questions</span><strong>{result.total}</strong></div></div>
     <h3>Performance by subject</h3><div className="subject-result-grid">{bySubject.map(x=><div className="stat-card" key={x.subject}><span>{x.subject}</span><strong>{x.percentage}%</strong><small>{x.correct}/{x.total} correct</small></div>)}</div><h3>Review every answer</h3>
     <p className="muted small">Green means correct. For each answer to review, read the explanation and try the simple example.</p>
     {result.items.map((item,index)=><article className={'mock-review-item '+(item.correct?'correct':'incorrect')} key={item.id}>
       <div className="mock-review-title"><div><small className="muted">{item.subject} · {item.topicTitle}</small><b>{index+1}. {item.question}</b></div><span className={'mock-mark '+(item.correct?'correct':'incorrect')}>{item.correct?'Correct':'Review'}</span></div>
-      <p><b>Your answer:</b> {item.selected??'Not answered'}</p><p><b>Correct answer:</b> {item.correctAnswer}</p>
+      {item.passage&&<blockquote className="question-passage">{item.passage}</blockquote>}<p><b>Your answer:</b> {item.selected??'Not answered'}</p><p><b>Correct answer:</b> {item.correctAnswer}</p>
       <p><b>Explanation:</b> {item.explanation}</p>
       {!item.correct&&<div className="mock-simple-example"><b>💡 Simple example</b><p>{item.simpleExample}</p></div>}
     </article>)}
-    <button className="primary wide" onClick={onBack}>Back to mock tests</button>
+    <button className="primary wide" onClick={onBack}>Back to practice papers</button>
   </section>;
 }
 
